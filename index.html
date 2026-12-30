@@ -27,9 +27,9 @@
       );
 
       // Chuột phải: vẫn cho dùng trong ô nhập để còn dán được.
-      document.addEventListener("contextmenu", (event) => {
-        if (!event.target.closest("input, textarea")) event.preventDefault();
-      });
+      // document.addEventListener("contextmenu", (event) => {
+      //   if (!event.target.closest("input, textarea")) event.preventDefault();
+      // });
     </script>
     <style>
       * {
@@ -4223,7 +4223,7 @@
       let accountCategories = [];
 
       const DEFAULT_CATEGORIES = ["Tiền trọ", "Tiền điện", "Ăn uống", "Mua sắm", "Khác"];
-
+ let roomPaymentModalData = null;
       /* =====================================
    PASSWORD
 ===================================== */
@@ -10145,7 +10145,7 @@
    ROOM RENT PAYMENT MODAL
 ===================================== */
 
-      let roomPaymentModalData = null;
+     
 
       window.closeRoomPaymentModal = function () {
         const modal = document.getElementById("roomPaymentModal");
