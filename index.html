@@ -1107,7 +1107,7 @@
         font-weight: 700;
       }
 
-      .admin-account-action-btn {
+     .admin-account-action-btn {
         width: 38px;
         height: 38px;
         padding: 0;
@@ -9209,9 +9209,11 @@
             if (snap.exists()) {
               const data = snap.data();
 
-             // Khôi phục cả hai ngày đã lưu
-from = data.dateFilterFrom || from;
-to = data.dateFilterTo || to;
+              // Giữ "Từ ngày" đã lưu
+              from = data.dateFilterFrom || from;
+
+              // "Đến ngày" luôn lấy ngày hôm nay
+              to = getToday();
             }
           }
         } catch (error) {
@@ -9225,7 +9227,9 @@ to = data.dateFilterTo || to;
               const saved = JSON.parse(raw);
 
               from = saved?.from || from;
-to = saved?.to || to;
+
+              // Không lấy "to" cũ nữa → luôn dùng hôm nay
+              to = getToday();
             }
           } catch (localError) {
             console.warn(
@@ -9353,16 +9357,30 @@ to = saved?.to || to;
         return `Đến ${formatDate(to)}`;
       }
 
-      // Chỉ refresh dữ liệu khi quay lại tab.
-// Không tự thay đổi khoảng thời gian người dùng đã chọn.
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible") return;
+      // Tab để mở qua ngày mới: quay lại thì "Đến ngày" tự nhảy sang hôm nay.
+      let lastSeenDay = getToday();
 
-  if (isAppUnlocked) {
-    renderEverything();
-    renderTrashTool();
-  }
-});
+      document.addEventListener("visibilitychange", () => {
+        if (
+          document.visibilityState !== "visible" ||
+          lastSeenDay === getToday()
+        )
+          return;
+
+        lastSeenDay = getToday();
+
+        ["dashboardFilterTo", "filterTo", "trashTo"].forEach((id) => {
+          const input = document.getElementById(id);
+          if (input?.value) input.value = lastSeenDay;
+        });
+
+        updateDashboardDateLabels();
+
+        if (isAppUnlocked) {
+          renderEverything();
+          renderTrashTool();
+        }
+      });
 
       async function applySharedDateFilter(source) {
         let from = "";
