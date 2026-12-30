@@ -31,9 +31,9 @@
       );
 
       // Chuột phải: vẫn cho dùng trong ô nhập để còn dán được.
-      document.addEventListener("contextmenu", (event) => {
-        if (!event.target.closest("input, textarea")) event.preventDefault();
-      });
+      // document.addEventListener("contextmenu", (event) => {
+      //   if (!event.target.closest("input, textarea")) event.preventDefault();
+      // });
     </script>
     <style>
       * {
@@ -1050,7 +1050,7 @@
 
       @media (max-width: 760px) {
         .settings-grid {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
         }
       }
 
@@ -3309,6 +3309,170 @@
           transform: translateY(2px) rotate(225deg);
         }
       }
+      /* Khu vực Settings ẩn/hiện được */
+      .settings-fold > summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        list-style: none;
+        font-size: 16px;
+        font-weight: 700;
+      }
+      .settings-fold > summary::-webkit-details-marker {
+        display: none;
+      }
+      .settings-fold > summary::after {
+        content: "";
+        flex: none;
+        width: 8px;
+        height: 8px;
+        margin: 0 6px 0 auto;
+        border-right: 2px solid var(--muted);
+        border-bottom: 2px solid var(--muted);
+        transform: translateY(-2px) rotate(45deg);
+        transition: transform 0.2s ease;
+      }
+      .settings-fold[open] > summary::after {
+        transform: translateY(2px) rotate(225deg);
+      }
+      .settings-fold[open] > summary {
+        margin-bottom: 14px;
+      }
+      /* Bảng sửa giao dịch hàng loạt */
+      .bulk-help {
+        margin: 6px 0 10px;
+      }
+      .bulk-apply,
+      .bulk-savebar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 10px 0;
+        font-size: 13px;
+      }
+      .bulk-apply select,
+      .bulk-apply input {
+        width: auto;
+        min-width: 150px;
+        padding: 8px 10px;
+      }
+      .bulk-scroll {
+        max-height: 65vh;
+        overflow: auto;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+      }
+      .bulk-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: 13px;
+      }
+      .bulk-table th,
+      .bulk-table td {
+        padding: 4px;
+        border-bottom: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+        white-space: nowrap;
+        text-align: left;
+      }
+      .bulk-table th {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        background: var(--card);
+        cursor: pointer;
+        user-select: none;
+        padding: 9px 8px;
+      }
+      .bulk-table td {
+        position: relative;
+      }
+      .bulk-table td input:not([type="checkbox"]),
+      .bulk-table td select {
+        width: 100%;
+        min-width: 130px;
+        padding: 6px 8px;
+        border: 0;
+        border-radius: 6px;
+        background-color: transparent;
+        font-size: 13px;
+      }
+      .bulk-table td[data-col="amount"] input {
+        min-width: 110px;
+        text-align: right;
+      }
+      .bulk-table td[data-col="note"] input {
+        min-width: 190px;
+      }
+      .bulk-table td input[type="checkbox"] {
+        width: 17px;
+        height: 17px;
+        margin: 0 6px;
+      }
+      .bulk-table .bulk-na {
+        color: var(--muted);
+        text-align: center;
+      }
+      .bulk-table td.is-changed {
+        background: rgba(245, 158, 11, 0.22);
+      }
+      .bulk-table tr.is-invalid td {
+        background: var(--expense-bg);
+      }
+      .bulk-table td.is-filling {
+        box-shadow: inset 0 0 0 2px var(--primary);
+      }
+      .bulk-table td:focus-within {
+        box-shadow: inset 0 0 0 2px var(--primary);
+      }
+      .bulk-handle {
+        position: absolute;
+        right: -1px;
+        bottom: -1px;
+        width: 12px;
+        height: 12px;
+        background: var(--primary);
+        border: 2px solid var(--card);
+        cursor: ns-resize;
+        touch-action: none;
+        z-index: 2;
+      }
+      @media (pointer: coarse) {
+        .bulk-handle {
+          width: 22px;
+          height: 22px;
+        }
+      }
+      .bulk-table th:first-child,
+      .bulk-table td:first-child {
+        width: 36px;
+        min-width: 36px;
+        max-width: 36px;
+        padding-left: 4px;
+        padding-right: 4px;
+        text-align: center;
+      }
+      /* Chữ theo màu giao diện (sáng / tối) */
+      .bulk-table td input:not([type="checkbox"]),
+      .bulk-table td select,
+      .bulk-apply select,
+      .bulk-apply input {
+        color: var(--text);
+      }
+      .bulk-apply select,
+      .bulk-apply input {
+        background-color: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+      }
+      .bulk-table option,
+      .bulk-apply option {
+        color: var(--text);
+        background-color: var(--card);
+      }
     </style>
   </head>
 
@@ -4673,11 +4837,18 @@
                   <div class="field">
                     <label for="trashView">Xem</label
                     ><select id="trashView" onchange="reloadTrashTool()">
-                      <option value="live">Giao dịch</option>
+                      <option value="live">Giao dịch thu chi</option>
+                      <option value="rooms">Tiền phòng</option>
                       <option value="trash">Thùng rác</option>
                     </select>
                   </div>
-                  <div class="field">
+                  <div class="field room-filter"><label for="roomFrom">Từ tháng</label><input id="roomFrom" type="month" autocomplete="off" oninput="filterTrashTool()" /></div>
+<div class="field room-filter"><label for="roomTo">Đến tháng</label><input id="roomTo" type="month" autocomplete="off" oninput="filterTrashTool()" /></div>
+<div class="field room-filter"><label for="roomKind">Loại</label><select id="roomKind" onchange="filterTrashTool()"><option value="all">Tất cả</option><option value="room">Phòng</option><option value="kiot">Kiot</option></select></div>
+<div class="field room-filter"><label for="roomName">Phòng</label><select id="roomName" onchange="filterTrashTool()"><option value="all">Tất cả</option></select></div>
+<div class="field room-filter"><label for="roomStatus">Thanh toán</label><select id="roomStatus" onchange="filterTrashTool()"><option value="all">Tất cả</option><option value="unpaid">Chưa thu</option><option value="partial">Thu một phần</option><option value="paid">Đã thu đủ</option></select></div>
+<div class="field room-filter"><label for="roomKeyword">Tìm tên phòng / khoản khác</label><input id="roomKeyword" type="text" autocomplete="off" oninput="filterTrashTool()" /></div>
+<div class="field tx-filter">
                     <label for="trashFrom">Từ ngày</label
                     ><input
                       id="trashFrom"
@@ -4685,7 +4856,7 @@
                       onchange="filterTrashTool()"
                     />
                   </div>
-                  <div class="field">
+                  <div class="field tx-filter">
                     <label for="trashTo">Đến ngày</label
                     ><input
                       id="trashTo"
@@ -4693,7 +4864,7 @@
                       onchange="filterTrashTool()"
                     />
                   </div>
-                  <div class="field">
+                  <div class="field tx-filter">
                     <label for="trashType">Loại</label
                     ><select id="trashType" onchange="filterTrashTool()">
                       <option value="all">Tất cả</option>
@@ -4703,6 +4874,18 @@
                     </select>
                   </div>
                   <div class="field">
+                    <label for="trashSource">Nguồn tiền</label
+                    ><select id="trashSource" onchange="filterTrashTool()">
+                      <option value="all">Tất cả</option>
+                    </select>
+                  </div>
+                  <div class="field tx-filter">
+                    <label for="trashCategory">Category</label
+                    ><select id="trashCategory" onchange="filterTrashTool()">
+                      <option value="all">Tất cả</option>
+                    </select>
+                  </div>
+                  <div class="field tx-filter">
                     <label for="trashKeyword">Tìm ghi chú / category</label
                     ><input
                       id="trashKeyword"
@@ -4727,6 +4910,64 @@
                   style="margin-top: 10px"
                 ></div>
 
+                <div id="bulkTool" style="display: none">
+                  <div class="settings-description bulk-help">
+                    Sửa trực tiếp trong ô. Bấm vào một ô rồi kéo nút vuông ở góc
+                    ô xuống (hoặc lên) để điền hàng loạt. Bấm tiêu đề cột để sắp
+                    xếp. Chưa bấm Lưu thì dữ liệu chưa đổi.
+                    <span class="room-filter">Ở cột Nhận vào: chọn nguồn cho dòng
+                    chưa thu nghĩa là thu đủ vào nguồn đó.</span>
+                  </div>
+                  <div class="bulk-apply">
+                    <span>Đổi các dòng đã tick:</span>
+                    <select id="bulkColumn" aria-label="Cột cần đổi"></select>
+                    <span id="bulkValueBox"></span>
+                    <button
+                      id="bulkApplyBtn"
+                      class="secondary-btn"
+                      type="button"
+                      onclick="applyBulkValue()"
+                    >
+                      Áp dụng
+                    </button>
+                  </div>
+                  <div class="bulk-scroll" id="bulkScroll">
+                    <table class="bulk-table" id="bulkTable"></table>
+                  </div>
+                  <button
+                    id="bulkMoreBtn"
+                    class="secondary-btn"
+                    type="button"
+                    onclick="showMoreBulkRows()"
+                  ></button>
+                  <div class="bulk-savebar">
+                    <span id="bulkStatus" role="status"></span>
+                    <button
+                      id="bulkSaveBtn"
+                      class="primary-btn"
+                      type="button"
+                      onclick="saveBulkEdits()"
+                    >
+                      💾 Lưu thay đổi
+                    </button>
+                    <button
+                      id="bulkDiscardBtn"
+                      class="secondary-btn"
+                      type="button"
+                      onclick="discardBulkEdits()"
+                    >
+                      Bỏ thay đổi
+                    </button>
+                    <button
+                      id="bulkUndoBtn"
+                      class="secondary-btn"
+                      type="button"
+                      onclick="undoBulkSave()"
+                    >
+                      ↩️ Hoàn tác lần lưu vừa rồi
+                    </button>
+                  </div>
+                </div>
                 <div id="trashList" class="trash-list"></div>
 
                 <div id="trashActions" style="display: none">
@@ -4778,8 +5019,8 @@
               </details>
             </div>
 
-            <div class="card settings-card">
-              <div class="panel-title">🔒 App Lock</div>
+            <details class="card settings-card settings-fold">
+              <summary class="fold-title">🔒 App Lock</summary>
               <div class="settings-description">
                 Account <strong id="settingsAccountName">—</strong>
                 tự khóa sau 8 tiếng kể từ lúc mở khóa thành công. Mỗi Account có
@@ -4797,9 +5038,9 @@
               <button class="secondary-btn" onclick="lockApp(true)">
                 🔒 Khóa ngay
               </button>
-            </div>
-            <div class="card settings-card">
-              <div class="panel-title">🏦 Ngân hàng của tôi</div>
+            </details>
+            <details class="card settings-card settings-fold">
+              <summary class="fold-title">🏦 Ngân hàng của tôi</summary>
               <div class="settings-description">
                 Thêm từng ngân hàng để theo dõi tiền vào ra riêng. Ẩn ngân hàng
                 không còn dùng, giao dịch cũ vẫn được giữ.
@@ -4822,9 +5063,9 @@
                 class="settings-description"
                 role="status"
               ></div>
-            </div>
-            <div data-feature="categories field" class="card settings-card">
-              <div class="panel-title">Categories</div>
+            </details>
+            <details data-feature="categories" class="card settings-card settings-fold">
+              <summary class="fold-title">Categories</summary>
 
               <div class="settings-description">
                 Quản lý các nhóm chi tiêu riêng cho Account
@@ -4857,9 +5098,9 @@
                 class="settings-description"
                 role="status"
               ></div>
-            </div>
-            <div data-feature="password" class="card settings-card">
-              <div class="panel-title">🔑 Đổi mật khẩu App Lock</div>
+            </details>
+            <details data-feature="password" class="card settings-card settings-fold">
+              <summary class="fold-title">🔑 Đổi mật khẩu App Lock</summary>
               <div class="settings-description">
                 Nhập mật khẩu hiện tại, sau đó nhập và xác nhận mật khẩu mới.
               </div>
@@ -4905,7 +5146,7 @@
                   Cập nhật mật khẩu
                 </button>
               </form>
-            </div>
+            </details>
           </div>
         </section>
       </main>
@@ -5465,9 +5706,11 @@
         writeBatch,
         arrayUnion,
         arrayRemove,
+        deleteField,
       } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
-      const firebaseConfig = {
+
+       const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -7128,6 +7371,10 @@
         trashToolItems = [];
         trashToolSelected = new Set();
         trashToolLoaded = null;
+        bulkEdits = new Map();
+        bulkLimit = BULK_PAGE;
+        if (trashEl("bulkColumn")) trashEl("bulkColumn").innerHTML = "";
+        if (trashEl("bulkStatus")) updateBulkBar();
         if (trashEl("trashPassword")) trashEl("trashPassword").value = "";
         renderTrashTool();
         setTrashMessage(message);
@@ -7139,6 +7386,7 @@
       }
 
       function getTrashFiltered() {
+        if (isRoomView()) return getRoomFiltered();
         const from = trashEl("trashFrom").value;
         const to = trashEl("trashTo").value;
         const type = trashEl("trashType").value;
@@ -7149,6 +7397,22 @@
           if (from && date < from) return false;
           if (to && date > to) return false;
           if (type !== "all" && data.type !== type) return false;
+          const source = trashEl("trashSource").value;
+          if (source !== "all") {
+            const sides =
+              data.type === "transfer" ? ["source", "to"] : ["source"];
+            if (
+              !sides.some((col) => {
+                const value = bulkValue(data, col);
+                return source === "bank"
+                  ? value.startsWith("bank")
+                  : value === source;
+              })
+            )
+              return false;
+          }
+          const category = trashEl("trashCategory").value;
+          if (category !== "all" && data.category !== category) return false;
           return (
             !keyword ||
             `${data.note || ""} ${data.category || ""}`
@@ -7171,6 +7435,22 @@
         if (!list) return;
 
         const inTrash = trashToolLoaded?.view === "trash";
+        const rooms = trashEl("trashView").value === "rooms";
+        document
+          .querySelectorAll(".tx-filter")
+          .forEach((el) => (el.style.display = rooms ? "none" : ""));
+        document
+          .querySelectorAll(".room-filter")
+          .forEach((el) => (el.style.display = rooms ? "" : "none"));
+        const isTable = Boolean(trashToolLoaded) && trashToolLoaded.view !== "trash";
+        trashEl("bulkTool").style.display = isTable ? "" : "none";
+        if (isTable) {
+          list.innerHTML = "";
+          renderBulkTable();
+          updateTrashActions();
+          return;
+        }
+        trashEl("bulkTable").innerHTML = "";
         const items = trashToolLoaded ? getTrashFiltered() : [];
 
         list.innerHTML = items
@@ -7224,13 +7504,16 @@
         const inTrash = trashToolLoaded?.view === "trash";
         const count = trashToolSelected.size;
 
-        trashEl("trashActions").style.display = trashToolLoaded ? "" : "none";
+        // Hóa đơn phòng không có thùng rác: xóa ở trang Quản lý tiền phòng
+        trashEl("trashActions").style.display =
+          trashToolLoaded && !isRoomView() ? "" : "none";
         trashEl("trashCount").textContent = "Đã chọn " + count;
         trashEl("trashDeleteBtn").textContent = inTrash
           ? "Xóa vĩnh viễn"
           : "🗑️ Chuyển vào thùng rác";
         trashEl("trashRestoreBtn").style.display = inTrash ? "" : "none";
-        trashEl("trashDeleteBtn").disabled = !count || trashToolBusy;
+        trashEl("trashDeleteBtn").disabled =
+          !count || trashToolBusy || bulkEdits.size > 0;
         trashEl("trashRestoreBtn").disabled = !count || trashToolBusy;
       }
 
@@ -7251,13 +7534,9 @@
       };
 
       async function fetchTrashItems(accountId, view) {
+        const names = { trash: "trash", rooms: "roomBills" };
         const snapshot = await getDocsFromServer(
-          collection(
-            db,
-            "accounts",
-            accountId,
-            view === "trash" ? "trash" : "transactions",
-          ),
+          collection(db, "accounts", accountId, names[view] || "transactions"),
         );
 
         return snapshot.docs.map((item) => {
@@ -7287,17 +7566,41 @@
         const seq = trashLoadSeq;
 
         try {
-          const items = await fetchTrashItems(account.id, view);
+          let [items, banks, categories] = await Promise.all([
+            fetchTrashItems(account.id, view),
+            fetchAccountSetting(account.id, "banks"),
+            fetchAccountSetting(account.id, "categories"),
+          ]);
+          if (view === "rooms") {
+            const snapshot = await getDocsFromServer(
+              collection(db, "accounts", account.id, "rooms"),
+            );
+            items = roomItems(
+              items,
+              snapshot.docs.map((room) => ({ id: room.id, data: room.data() })),
+            );
+          }
           if (seq !== trashLoadSeq || !canUseBackup()) return;
 
           trashToolItems = items.sort((a, b) =>
             String(b.data.date || "").localeCompare(String(a.data.date || "")),
           );
+          if (view === "rooms")
+            trashToolItems.sort((a, b) =>
+              String(a.data.roomName || "").localeCompare(
+                String(b.data.roomName || ""),
+                "vi",
+                { numeric: true },
+              ),
+            );
           trashToolLoaded = {
             accountId: account.id,
             accountName: account.name || "Account",
             view,
+            banks,
+            categories: normalizeCategories(categories),
           };
+          fillBulkFilters();
           setTrashMessage(message);
 
           // Mặc định: từ giao dịch đầu tiên đến hôm nay. Ô Admin đã tự sửa thì giữ nguyên.
@@ -7308,6 +7611,10 @@
           if (!trashEl("trashFrom").value)
             trashEl("trashFrom").value = firstDate || getToday();
           if (!trashEl("trashTo").value) trashEl("trashTo").value = getToday();
+          if (view === "rooms")
+            ["roomFrom", "roomTo"].forEach((id) => {
+              if (!trashEl(id).value) trashEl(id).value = roomRentCurrentMonth();
+            });
         } catch (error) {
           console.error("Load trash tool error:", error);
           if (seq !== trashLoadSeq) return;
@@ -7455,14 +7762,958 @@
 
       window.reloadTrashTool = () => {
         window.resetTrashTool();
+        trashEl("trashSource").value = "all";
+        trashEl("trashCategory").value = "all";
+        ["roomKind", "roomName", "roomStatus"].forEach(
+          (id) => (trashEl(id).value = "all"),
+        );
+        ["roomFrom", "roomTo", "roomKeyword"].forEach(
+          (id) => (trashEl(id).value = ""),
+        );
+        bulkSort = {
+          key: trashEl("trashView").value === "rooms" ? "month" : "date",
+          dir: -1,
+        };
         void window.loadTrashTool();
       };
 
       window.resetTrashTool = () => {
         trashEl("trashFrom").value = "";
         trashEl("trashTo").value = "";
+        bulkUndo = null;
         clearTrashTool();
       };
+
+      /* =====================================
+   ADMIN: SỬA GIAO DỊCH HÀNG LOẠT
+===================================== */
+
+      const BULK_PAGE = 200;
+      let bulkEdits = new Map(); // id -> các trường đã đổi, chưa lưu
+      let bulkSort = { key: "date", dir: -1 };
+      let bulkLimit = BULK_PAGE;
+      let bulkUndo = null; // { accountId, rows: [{ id, before, after }] }
+
+      const BULK_COLUMNS = [
+        ["date", "Ngày"],
+        ["type", "Loại"],
+        ["amount", "Số tiền"],
+        ["source", "Nguồn tiền"],
+        ["to", "Chuyển đến"],
+        ["category", "Category"],
+        ["fund", "Quỹ"],
+        ["note", "Ghi chú"],
+      ];
+
+      /* ----- Tiền phòng trong bảng sửa hàng loạt ----- */
+
+      const ROOM_COLUMNS = [
+        ["month", "Tháng"],
+        ["room", "Phòng"],
+        ["total", "Tổng tiền"],
+        ["paid", "Đã thu"],
+        ["source", "Nhận vào"],
+        ["rent", "Tiền phòng"],
+        ["electricityOld", "Điện cũ"],
+        ["electricityNew", "Điện mới"],
+        ["electricityRate", "Giá điện"],
+        ["waterOld", "Nước cũ"],
+        ["waterNew", "Nước mới"],
+        ["waterRate", "Giá nước"],
+        ["garbage", "Rác"],
+        ["otherName", "Khoản khác"],
+        ["otherAmount", "Tiền khác"],
+      ];
+      const ROOM_NUMBERS = [
+        "rent",
+        "electricityOld",
+        "electricityNew",
+        "electricityRate",
+        "waterOld",
+        "waterNew",
+        "waterRate",
+        "garbage",
+        "otherAmount",
+        "paid",
+      ];
+
+      const isRoomView = () => trashToolLoaded?.view === "rooms";
+      const bulkColumns = () => (isRoomView() ? ROOM_COLUMNS : BULK_COLUMNS);
+
+      function roomPaidSource(data) {
+        const paid = Number(data.paidAmount || 0);
+        if (!paid) return "none";
+        const cash = Number(data.paidCash || 0);
+        const bank = Number(data.paidBank || 0);
+        if (!cash && !bank) return "unknown";
+        if (cash === paid && !bank) return "cash";
+        if (bank === paid && !cash) {
+          const used = Object.entries(data.paidByBank || {}).filter(
+            ([, amount]) => Number(amount) > 0,
+          );
+          if (!used.length) return "bank";
+          if (used.length === 1 && Number(used[0][1]) === paid)
+            return "bank:" + used[0][0];
+        }
+        return "mixed";
+      }
+
+      function roomValue(data, col) {
+        if (col === "month") return String(data.month || "");
+        if (col === "room") return String(data.roomName || "");
+        if (col === "total") return Number(data.total || 0);
+        if (col === "paid") return Number(data.paidAmount || 0);
+        if (col === "source") return roomPaidSource(data);
+        if (col === "otherName") return String(data.otherName || "");
+        return ROOM_NUMBERS.includes(col) ? Number(data[col] || 0) : null;
+      }
+
+      // Dồn toàn bộ số đã thu vào một nguồn
+      function roomPaidFields(amount, value) {
+        const { source, bankId } = parseSourceValue(value);
+        return {
+          paidAmount: amount,
+          paidCash: source === "cash" ? amount : 0,
+          paidBank: source === "bank" ? amount : 0,
+          paidByBank: bankId && amount ? { [bankId]: amount } : {},
+        };
+      }
+
+      // Trả về các trường cần đổi, hoặc null nếu dòng này không nhận được giá trị
+      function roomPatch(data, col, value) {
+        if (col === "source") {
+          if (["none", "unknown", "mixed"].includes(value)) return null;
+          // Chưa thu mà chọn nguồn = thu đủ vào nguồn đó
+          const amount = Number(data.paidAmount || 0) || Number(data.total || 0);
+          return amount ? roomPaidFields(amount, value) : null;
+        }
+        if (col === "paid") {
+          const source = roomPaidSource(data);
+          if (source === "mixed") return null;
+          if (source === "unknown") return { paidAmount: value };
+          return roomPaidFields(value, source === "none" ? "cash" : source);
+        }
+        if (col === "otherName") return { otherName: value };
+
+        const next = { ...data, [col]: value };
+        const number = (key) => Number(next[key] || 0);
+        const usage = (kind) =>
+          Math.max(0, number(kind + "New") - number(kind + "Old"));
+        const patch = { [col]: value };
+        ["electricity", "water"].forEach((kind) => {
+          if (!col.startsWith(kind)) return;
+          patch[kind + "Usage"] = next[kind + "Usage"] = usage(kind);
+          patch[kind + "Amount"] = next[kind + "Amount"] =
+            usage(kind) * number(kind + "Rate");
+        });
+        patch.total = [
+          "electricityAmount",
+          "waterAmount",
+          "rent",
+          "garbage",
+          "otherAmount",
+        ].reduce((sum, key) => sum + number(key), 0);
+        return patch;
+      }
+
+      const roomInvalid = (data) =>
+        Number(data.electricityNew || 0) < Number(data.electricityOld || 0) ||
+        Number(data.waterNew || 0) < Number(data.waterOld || 0) ||
+        Number(data.paidAmount || 0) > Number(data.total || 0);
+
+      // Lấy hóa đơn của Account; hóa đơn cũ đánh dấu "đã thu" theo phòng được quy đổi
+      function roomItems(bills, rooms) {
+        const byId = new Map(rooms.map((room) => [room.id, room.data]));
+        return bills.map(({ id, data }) => {
+          const room = byId.get(data.roomId);
+          const legacy =
+            data.paidAmount == null &&
+            Array.isArray(room?.paidMonths) &&
+            room.paidMonths.includes(data.month);
+          return {
+            id,
+            data: {
+              ...data,
+              type: data.type || room?.type || "room",
+              paidAmount: legacy
+                ? Number(data.total || 0)
+                : Number(data.paidAmount || 0),
+            },
+            raw: data,
+          };
+        });
+      }
+
+      function getRoomFiltered() {
+        const value = (id) => trashEl(id).value;
+        const from = value("roomFrom");
+        const to = value("roomTo");
+        const type = value("roomKind");
+        const name = value("roomName");
+        const status = value("roomStatus");
+        const keyword = value("roomKeyword").trim().toLowerCase();
+        const source = value("trashSource");
+        // Hóa đơn thu từ nhiều nguồn vẫn hiện nếu có tiền ở nguồn đang lọc
+        const hasSource = (data) => {
+          if (source === "all") return true;
+          const { source: kind, bankId } = parseSourceValue(source);
+          if (kind === "cash") return Number(data.paidCash || 0) > 0;
+          return bankId
+            ? Number(data.paidByBank?.[bankId] || 0) > 0
+            : Number(data.paidBank || 0) > 0;
+        };
+
+        return trashToolItems.filter(({ data }) => {
+          const month = String(data.month || "");
+          const paid = Number(data.paidAmount || 0);
+          const state = !paid
+            ? "unpaid"
+            : paid >= Number(data.total || 0)
+              ? "paid"
+              : "partial";
+          return (
+            hasSource(data) &&
+            (!from || month >= from) &&
+            (!to || month <= to) &&
+            (type === "all" || data.type === type) &&
+            (name === "all" || data.roomName === name) &&
+            (status === "all" || state === status) &&
+            (!keyword ||
+              `${data.roomName || ""} ${data.otherName || ""}`
+                .toLowerCase()
+                .includes(keyword))
+          );
+        });
+      }
+
+      async function fetchAccountSetting(accountId, name) {
+        const snapshot = await getDoc(
+          doc(db, "accounts", accountId, "settings", name),
+        );
+        const list = snapshot.exists() ? snapshot.data()[name] : [];
+        return Array.isArray(list) ? list : [];
+      }
+
+      // Giá trị của một ô. null = loại giao dịch này không có cột đó.
+      function bulkValue(data, col) {
+        if (isRoomView()) return roomValue(data, col);
+        const transfer = data.type === "transfer";
+        if (col === "date") return String(data.date || "");
+        if (col === "type") return String(data.type || "income");
+        if (col === "amount") return Number(data.amount || 0);
+        if (col === "note") return String(data.note || "");
+        if (col === "source")
+          return transfer
+            ? sourceValue(data.fromSource, data.fromBankId)
+            : sourceValue(data.source, data.bankId);
+        if (col === "to")
+          return transfer
+            ? sourceValue(data.toSource || "bank", data.toBankId)
+            : null;
+        if (col === "category")
+          return data.type === "expense" ? String(data.category || "") : null;
+        if (col === "fund") {
+          if (transfer) return null;
+          const value = data.type === "income" ? data.incomeKind : data.fundType;
+          return value === "rent" ? "rent" : "personal";
+        }
+        return null;
+      }
+
+      function bulkPatch(data, col, value) {
+        const transfer = data.type === "transfer";
+        if (col === "source" || col === "to") {
+          const { source, bankId } = parseSourceValue(value);
+          if (!transfer) return { source, bankId };
+          return col === "to"
+            ? { toSource: source, toBankId: bankId }
+            : { fromSource: source, fromBankId: bankId };
+        }
+        if (col === "fund")
+          return data.type === "income"
+            ? {
+                incomeKind: value === "rent" ? "rent" : "normal",
+                fundType: value,
+              }
+            : { fundType: value };
+        return { [col]: value };
+      }
+
+      const bulkMerged = (item) => ({ ...item.data, ...bulkEdits.get(item.id) });
+
+      const bulkBankName = (id) =>
+        trashToolLoaded?.banks.find((bank) => bank.id === id)?.name || "";
+
+      function bulkSourceLabel(value) {
+        if (value === "none") return "Chưa thu";
+        if (value === "mixed") return "Nhiều nguồn";
+        if (value === "unknown") return "Chưa rõ";
+        const { source, bankId } = parseSourceValue(value);
+        if (source !== "bank") return "Tiền mặt";
+        if (bankId) return bulkBankName(bankId) || "Ngân hàng";
+        return trashToolLoaded?.banks.length ? "Chưa phân loại" : "Ngân hàng";
+      }
+
+      // Danh sách lựa chọn của một cột; current luôn có mặt để không bị đổi ngầm.
+      function bulkOptions(col, current) {
+        let options = [];
+        if (col === "source" || col === "to") {
+          const banks = trashToolLoaded.banks.filter((bank) => !bank.hidden);
+          options = [
+            "cash",
+            ...(banks.length
+              ? banks.map((bank) => "bank:" + bank.id)
+              : ["bank"]),
+          ].map((value) => [value, bulkSourceLabel(value)]);
+          if (current && !options.some(([value]) => value === current))
+            options.push([current, bulkSourceLabel(current)]);
+        } else if (col === "category") {
+          options = trashToolLoaded.categories.map(({ name }) => [name, name]);
+          if (
+            current != null &&
+            !options.some(([value]) => value === current)
+          )
+            options.unshift([current, current || "—"]);
+        } else if (col === "fund") {
+          options = [
+            ["personal", "Cá nhân"],
+            ["rent", "Tiền trọ"],
+          ];
+        }
+        return options;
+      }
+
+      const bulkOptionsHtml = (options, current) =>
+        options
+          .map(
+            ([value, label]) =>
+              `<option value="${escapeHtml(value)}"${value === current ? " selected" : ""}>${escapeHtml(label)}</option>`,
+          )
+          .join("");
+
+      function fillBulkFilters() {
+        const fill = (id, options) => {
+          const select = trashEl(id);
+          const current = select.value;
+          select.innerHTML = bulkOptionsHtml(
+            [["all", "Tất cả"], ...options],
+            current,
+          );
+          if (select.selectedIndex < 0) select.value = "all";
+        };
+        const { banks, categories } = trashToolLoaded;
+        fill(
+          "roomName",
+          [...new Set(trashToolItems.map(({ data }) => data.roomName))]
+            .filter(Boolean)
+            .sort((a, b) => a.localeCompare(b, "vi", { numeric: true }))
+            .map((name) => [name, name]),
+        );
+        fill("trashSource", [
+          ["cash", "Tiền mặt"],
+          ["bank", "Tất cả ngân hàng"],
+          ...banks.map((bank) => ["bank:" + bank.id, bank.name]),
+        ]);
+        fill(
+          "trashCategory",
+          categories.map(({ name }) => [name, name]),
+        );
+      }
+
+      // Lọc và sắp xếp theo dữ liệu đã lưu, để dòng đang sửa không nhảy chỗ.
+      function bulkRows() {
+        const { key, dir } = bulkSort;
+        const text = (data) => {
+          const value = bulkValue(data, key);
+          if (value == null) return "";
+          if (key === "source" || key === "to") return bulkSourceLabel(value);
+          if (key === "type") return getTrashTypeLabel(value);
+          return value;
+        };
+        return getTrashFiltered().sort((a, b) => {
+          const x = text(a.data);
+          const y = text(b.data);
+          return (
+            dir *
+            (typeof x === "number" && typeof y === "number"
+              ? x - y
+              : String(x).localeCompare(String(y), "vi", { numeric: true }))
+          );
+        });
+      }
+
+      const READONLY = ["type", "month", "room", "total"];
+
+      function readonlyText(data, col) {
+        const value = bulkValue(data, col);
+        if (col === "type") return getTrashTypeLabel(value);
+        if (col === "total") return formatMoneyInput(value);
+        return escapeHtml(value);
+      }
+
+      const isNumberColumn = (col) =>
+        col === "amount" || (isRoomView() && ROOM_NUMBERS.includes(col));
+
+      function bulkCellHtml(item, data, col) {
+        const value = bulkValue(data, col);
+        if (value === null) return `<td class="bulk-na">—</td>`;
+        const changed = value !== bulkValue(item.data, col);
+        if (READONLY.includes(col))
+          return `<td data-ro="${col}"${changed ? ' class="is-changed"' : ""}>${readonlyText(data, col)}</td>`;
+        const attrs = `data-input aria-label="${bulkColumns().find(([key]) => key === col)[1]}"`;
+        const control =
+          col === "date"
+            ? `<input type="date" ${attrs} value="${escapeHtml(value)}">`
+            : isNumberColumn(col)
+              ? `<input type="text" inputmode="numeric" ${attrs} value="${escapeHtml(formatMoneyInput(value))}">`
+              : col === "note" || col === "otherName"
+                ? `<input type="text" ${attrs} value="${escapeHtml(value)}">`
+                : `<select ${attrs}>${bulkOptionsHtml(bulkOptions(col, value), value)}</select>`;
+        return `<td data-col="${col}"${changed ? ' class="is-changed"' : ""}>${control}</td>`;
+      }
+
+      const bulkInvalid = (data) =>
+        isRoomView()
+          ? roomInvalid(data)
+          : data.type === "transfer" &&
+            bulkValue(data, "source") === bulkValue(data, "to");
+
+      function bulkRowHtml(item) {
+        const data = bulkMerged(item);
+        const invalid = bulkEdits.has(item.id) && bulkInvalid(data);
+        return `<tr data-row="${escapeHtml(item.id)}"${invalid ? ' class="is-invalid"' : ""}>
+          <td><input type="checkbox" data-check aria-label="Chọn dòng"${trashToolSelected.has(item.id) ? " checked" : ""}></td>
+          ${bulkColumns().map(([col]) => bulkCellHtml(item, data, col)).join("")}
+        </tr>`;
+      }
+
+      function renderBulkTable() {
+        const table = trashEl("bulkTable");
+        const scroll = trashEl("bulkScroll");
+        const { scrollTop, scrollLeft } = scroll;
+        const rows = bulkRows();
+
+        table.innerHTML = `<thead><tr>
+            <th data-all title="Chọn / bỏ tất cả">✓</th>
+            ${bulkColumns().map(
+              ([key, label]) =>
+                `<th data-sort="${key}">${label}${bulkSort.key === key ? (bulkSort.dir > 0 ? " ▲" : " ▼") : ""}</th>`,
+            ).join("")}
+          </tr></thead>
+          <tbody>${
+            rows.slice(0, bulkLimit).map(bulkRowHtml).join("") ||
+            `<tr><td colspan="${bulkColumns().length + 1}" class="bulk-na">Không có dòng phù hợp.</td></tr>`
+          }</tbody>`;
+
+        scroll.scrollTop = scrollTop;
+        scroll.scrollLeft = scrollLeft;
+        const rest = rows.length - bulkLimit;
+        trashEl("bulkMoreBtn").style.display = rest > 0 ? "" : "none";
+        trashEl("bulkMoreBtn").textContent = `Xem thêm (${rest} dòng)`;
+        if (!trashEl("bulkColumn").options.length) renderBulkValueInput();
+        updateBulkBar();
+      }
+
+      function updateBulkBar() {
+        const visible = new Set(
+          trashToolLoaded && trashToolLoaded.view !== "trash"
+            ? getTrashFiltered().map((item) => item.id)
+            : [],
+        );
+        const hidden = [...bulkEdits.keys()].filter(
+          (id) => !visible.has(id),
+        ).length;
+        trashEl("bulkStatus").textContent = bulkEdits.size
+          ? `${bulkEdits.size} dòng chưa lưu` +
+            (hidden ? ` (${hidden} đang bị bộ lọc ẩn)` : "")
+          : `${visible.size} dòng`;
+        trashEl("bulkSaveBtn").disabled = !bulkEdits.size || trashToolBusy;
+        trashEl("bulkDiscardBtn").style.display = bulkEdits.size ? "" : "none";
+        trashEl("bulkUndoBtn").style.display =
+          bulkUndo && !bulkEdits.size ? "" : "none";
+        trashEl("bulkApplyBtn").disabled = !trashToolSelected.size;
+        trashEl("bulkApplyBtn").textContent =
+          `Áp dụng (${trashToolSelected.size})`;
+        // Đang có thay đổi thì không cho đổi Account / chế độ xem để khỏi mất
+        ["trashAccount", "trashView"].forEach(
+          (id) => (trashEl(id).disabled = bulkEdits.size > 0),
+        );
+      }
+
+      const stable = (value) =>
+        JSON.stringify(
+          value && typeof value === "object"
+            ? Object.entries(value).sort()
+            : (value ?? null),
+        );
+
+      // Trả về false nếu dòng này không nhận được giá trị (khác loại, sai định dạng)
+      function setBulkCell(item, col, value) {
+        const current = bulkMerged(item);
+        if (bulkValue(current, col) === null) return false;
+        if (col === "amount" && !(Number.isSafeInteger(value) && value > 0))
+          return false;
+        if (
+          isRoomView() &&
+          ROOM_NUMBERS.includes(col) &&
+          !(Number.isSafeInteger(value) && value >= 0)
+        )
+          return false;
+        if (col === "date" && !value) return false;
+
+        const edit = { ...bulkEdits.get(item.id) };
+        if (isRoomView()) {
+          const patch = roomPatch(current, col, value);
+          if (!patch) return false;
+          Object.assign(edit, patch);
+          // Bỏ các trường đã trở về giá trị cũ
+          Object.keys(edit).forEach((key) => {
+            const empty = key === "paidByBank" ? {} : key === "otherName" ? "" : 0;
+            if (stable(edit[key]) === stable(item.data[key] ?? empty))
+              delete edit[key];
+          });
+          // Hóa đơn cũ đánh dấu "đã thu" theo phòng: ghi rõ số đã thu khi có sửa
+          if (
+            Object.keys(edit).length &&
+            item.raw.paidAmount == null &&
+            item.data.paidAmount
+          )
+            edit.paidAmount ??= item.data.paidAmount;
+          if (Object.keys(edit).length) bulkEdits.set(item.id, edit);
+          else bulkEdits.delete(item.id);
+          return true;
+        }
+        const patch = bulkPatch(item.data, col, value);
+        Object.assign(edit, patch);
+        // Trả về đúng giá trị cũ thì coi như không đổi
+        if (
+          bulkValue({ ...item.data, ...edit }, col) ===
+          bulkValue(item.data, col)
+        )
+          Object.keys(patch).forEach((key) => delete edit[key]);
+
+        if (Object.keys(edit).length) bulkEdits.set(item.id, edit);
+        else bulkEdits.delete(item.id);
+        return true;
+      }
+
+      function applyBulkToIds(ids, col, value) {
+        if (trashToolBusy) return;
+        let skipped = 0;
+        ids.forEach((id) => {
+          const item = trashToolItems.find((entry) => entry.id === id);
+          if (item && !setBulkCell(item, col, value)) skipped++;
+        });
+        renderTrashTool();
+        setTrashMessage(
+          skipped
+            ? `Bỏ qua ${skipped} dòng không dùng được giá trị này (khác loại giao dịch, hoặc đã thu từ nhiều nguồn).`
+            : "",
+        );
+      }
+
+      function renderBulkValueInput() {
+        const column = trashEl("bulkColumn");
+        if (!column.options.length)
+          column.innerHTML = bulkOptionsHtml(
+            bulkColumns().filter(([key]) => !READONLY.includes(key)),
+            "source",
+          );
+        const col = column.value;
+        const box = trashEl("bulkValueBox");
+        box.innerHTML = ["source", "to", "category", "fund"].includes(col)
+          ? `<select id="bulkNewValue" aria-label="Giá trị mới">${bulkOptionsHtml(bulkOptions(col))}</select>`
+          : `<input id="bulkNewValue" aria-label="Giá trị mới" type="${col === "date" ? "date" : "text"}"${isNumberColumn(col) ? ' inputmode="numeric"' : ""}>`;
+      }
+
+      window.applyBulkValue = function () {
+        if (!trashToolLoaded) return;
+        const col = trashEl("bulkColumn").value;
+        const raw = trashEl("bulkNewValue").value;
+        const value = isNumberColumn(col) ? parseMoneyInput(raw) : raw;
+        if (
+          (isNumberColumn(col) && !Number.isSafeInteger(value)) ||
+          (col === "amount" && !(value > 0)) ||
+          (col === "date" && !value)
+        ) {
+          setTrashMessage("Giá trị mới không hợp lệ.");
+          return;
+        }
+        applyBulkToIds([...trashToolSelected], col, value);
+      };
+
+      window.showMoreBulkRows = function () {
+        bulkLimit += BULK_PAGE;
+        renderTrashTool();
+      };
+
+      window.discardBulkEdits = function () {
+        bulkEdits = new Map();
+        setTrashMessage("");
+        renderTrashTool();
+      };
+
+      // Ghi một loạt thay đổi; chỉ ghi dòng còn đúng như lúc mình nhìn thấy
+      async function commitBulk(accountId, rows, view) {
+        const name = view === "rooms" ? "roomBills" : "transactions";
+        const latest = new Map(
+          (await fetchTrashItems(accountId, view)).map((item) => [
+            item.id,
+            item.data,
+          ]),
+        );
+        const ready = rows.filter(
+          ({ id, expect }) =>
+            latest.has(id) &&
+            Object.entries(expect).every(
+              ([key, value]) => stable(latest.get(id)[key]) === stable(value),
+            ),
+        );
+        const done = [];
+        try {
+          for (let i = 0; i < ready.length; i += 400) {
+            const chunk = ready.slice(i, i + 400);
+            const batch = writeBatch(db);
+            chunk.forEach(({ id, write }) =>
+              batch.update(
+                doc(db, "accounts", accountId, name, id),
+                { ...write, updatedAt: serverTimestamp() },
+              ),
+            );
+            await batch.commit();
+            done.push(...chunk);
+          }
+          return { done, skipped: rows.length - ready.length };
+        } catch (error) {
+          error.done = done;
+          throw error;
+        }
+      }
+
+      const toUndoRow = ({ id, before, write }) => ({
+        id,
+        before,
+        after: write,
+      });
+
+      window.saveBulkEdits = async function () {
+        if (
+          !canUseBackup() ||
+          trashToolBusy ||
+          !trashToolLoaded ||
+          !bulkEdits.size
+        )
+          return;
+
+        const { accountId, accountName, view } = trashToolLoaded;
+        const counts = {};
+        const rows = [];
+
+        for (const [id, edit] of bulkEdits) {
+          const item = trashToolItems.find((entry) => entry.id === id);
+          const data = { ...item.data, ...edit };
+          if (bulkInvalid(data)) {
+            setTrashMessage(
+              view === "rooms"
+                ? `Hóa đơn ${data.roomName} - ${data.month}: chỉ số mới nhỏ hơn chỉ số cũ, hoặc đã thu nhiều hơn tổng tiền. Hãy sửa dòng tô đỏ trước.`
+                : "Có giao dịch chuyển tiền bị trùng nguồn chuyển và nguồn nhận (ngày " +
+                    formatDate(data.date) +
+                    "). Hãy sửa dòng tô đỏ trước.",
+            );
+            return;
+          }
+          bulkColumns().forEach(([col, label]) => {
+            if (bulkValue(data, col) !== bulkValue(item.data, col))
+              counts[label] = (counts[label] || 0) + 1;
+          });
+          const expect = {};
+          const before = {};
+          // Hóa đơn: so với dữ liệu gốc trên máy chủ, kèm tổng tiền và số đã thu
+          const original = item.raw || item.data;
+          const checked = Object.keys(edit).concat(
+            view === "rooms" ? ["total", "paidAmount"] : [],
+          );
+          checked.forEach((key) => {
+            expect[key] = original[key] ?? null;
+          });
+          Object.keys(edit).forEach((key) => {
+            before[key] = key in original ? original[key] : deleteField();
+          });
+          rows.push({ id, expect, write: edit, before });
+        }
+
+        const confirmed = await window.showAppDialog({
+          title: "Lưu thay đổi hàng loạt?",
+          message:
+            "Account: " +
+            accountName +
+            "\nSố dòng: " +
+            rows.length +
+            "\n" +
+            Object.entries(counts)
+              .map(([label, count]) => `${label}: ${count} dòng`)
+              .join("\n"),
+          type: "warning",
+          confirm: true,
+          confirmText: "Lưu",
+          cancelText: "Hủy",
+        });
+        if (!confirmed || !canUseBackup()) return;
+
+        trashToolBusy = true;
+        updateBulkBar();
+        setTrashMessage("Đang lưu...");
+        let message;
+        try {
+          const { done, skipped } = await commitBulk(accountId, rows, view);
+          bulkUndo = done.length
+            ? { accountId, view, rows: done.map(toUndoRow) }
+            : null;
+          message =
+            `Đã cập nhật ${done.length} dòng.` +
+            (skipped
+              ? ` Bỏ qua ${skipped} dòng vì đã bị sửa hoặc xóa ở nơi khác.`
+              : "");
+        } catch (error) {
+          console.error("Bulk save error:", error);
+          const done = error.done || [];
+          bulkUndo = done.length
+            ? { accountId, view, rows: done.map(toUndoRow) }
+            : null;
+          message = `Lỗi sau khi lưu ${done.length} dòng. ${error.message || ""}`;
+        } finally {
+          trashToolBusy = false;
+        }
+        if (canUseBackup()) await finishBulkWrite(accountId, view, message);
+      };
+
+      async function finishBulkWrite(accountId, view, message) {
+        // Sửa hóa đơn của chính Account đang mở thì làm mới số liệu tiền phòng
+        if (view === "rooms" && accountId === currentAccountId)
+          await loadRoomRentData();
+        await window.loadTrashTool(message);
+      }
+
+      window.undoBulkSave = async function () {
+        if (!canUseBackup() || trashToolBusy || !bulkUndo) return;
+        const { accountId, view, rows } = bulkUndo;
+        const confirmed = await window.showAppDialog({
+          title: "Hoàn tác lần lưu vừa rồi?",
+          message: `${rows.length} dòng sẽ trở về giá trị cũ.`,
+          type: "warning",
+          confirm: true,
+          confirmText: "Hoàn tác",
+          cancelText: "Hủy",
+        });
+        if (!confirmed || !canUseBackup()) return;
+
+        trashToolBusy = true;
+        setTrashMessage("Đang hoàn tác...");
+        let message;
+        try {
+          const { done, skipped } = await commitBulk(
+            accountId,
+            rows.map(({ id, before, after }) => ({
+              id,
+              expect: after,
+              write: before,
+            })),
+            view,
+          );
+          bulkUndo = null;
+          message =
+            `Đã hoàn tác ${done.length} dòng.` +
+            (skipped ? ` Bỏ qua ${skipped} dòng đã bị thay đổi sau đó.` : "");
+        } catch (error) {
+          console.error("Bulk undo error:", error);
+          message = "Không thể hoàn tác hết. " + (error.message || "");
+        } finally {
+          trashToolBusy = false;
+        }
+        if (canUseBackup()) await finishBulkWrite(accountId, view, message);
+      };
+
+      /* ----- Thao tác trên bảng ----- */
+      (() => {
+        const table = trashEl("bulkTable");
+        const scroll = trashEl("bulkScroll");
+        const itemOf = (element) =>
+          trashToolItems.find(
+            (item) => item.id === element.closest("tr").dataset.row,
+          );
+        let drag = null; // đang kéo để điền
+
+        trashEl("bulkColumn").addEventListener("change", renderBulkValueInput);
+
+        table.addEventListener("click", (event) => {
+          if (event.target.closest("th[data-all]")) {
+            window.selectAllTrashTool();
+            return;
+          }
+          const head = event.target.closest("th[data-sort]");
+          if (!head) return;
+          const key = head.dataset.sort;
+          bulkSort = { key, dir: bulkSort.key === key ? -bulkSort.dir : 1 };
+          renderTrashTool();
+        });
+
+        table.addEventListener("change", (event) => {
+          const target = event.target;
+          if (target.matches("[data-check]")) {
+            const id = target.closest("tr").dataset.row;
+            if (target.checked) trashToolSelected.add(id);
+            else trashToolSelected.delete(id);
+            updateBulkBar();
+            updateTrashActions();
+            return;
+          }
+          if (!target.matches("[data-input]") || trashToolBusy) return;
+          const cell = target.closest("td");
+          const col = cell.dataset.col;
+          const item = itemOf(cell);
+          const value = isNumberColumn(col)
+            ? parseMoneyInput(target.value)
+              : col === "note" || col === "otherName"
+                ? target.value.trim()
+                : target.value;
+          const ok = setBulkCell(item, col, value);
+          setTrashMessage(ok ? "" : "Giá trị không dùng được, đã giữ giá trị cũ.");
+          // Chỉ cập nhật đúng dòng này để không mất vị trí con trỏ
+          const data = bulkMerged(item);
+          const shown = bulkValue(data, col);
+          if (isNumberColumn(col)) target.value = formatMoneyInput(shown);
+          else if (!ok) target.value = shown;
+          cell.classList.toggle(
+            "is-changed",
+            shown !== bulkValue(item.data, col),
+          );
+          // Hóa đơn: cập nhật các ô tính theo (tổng tiền, đã thu, nguồn)
+          if (isRoomView()) syncRow(cell.closest("tr"), item, cell);
+          cell
+            .closest("tr")
+            .classList.toggle(
+              "is-invalid",
+              bulkEdits.has(item.id) && bulkInvalid(data),
+            );
+          updateBulkBar();
+          updateTrashActions();
+        });
+
+        // Cập nhật tại chỗ để không mất vị trí con trỏ khi bấm Tab
+        function syncRow(row, item, skip) {
+          const data = bulkMerged(item);
+          bulkColumns().forEach(([col], index) => {
+            const td = row.cells[index + 1];
+            if (td === skip) return;
+            const value = bulkValue(data, col);
+            td.classList.toggle(
+              "is-changed",
+              value !== bulkValue(item.data, col),
+            );
+            if (READONLY.includes(col)) {
+              td.innerHTML = readonlyText(data, col);
+              return;
+            }
+            const input = td.querySelector("[data-input]");
+            if (input.tagName === "SELECT")
+              input.innerHTML = bulkOptionsHtml(bulkOptions(col, value), value);
+            else
+              input.value = isNumberColumn(col)
+                ? formatMoneyInput(value)
+                : value;
+          });
+        }
+
+        // Nút vuông ở góc ô đang chọn
+        const handle = document.createElement("span");
+        handle.className = "bulk-handle";
+        handle.title = "Kéo để điền; bấm đúp để điền đến cuối";
+        table.addEventListener("focusin", (event) => {
+          if (event.target.matches("[data-input]"))
+            event.target.closest("td").append(handle);
+        });
+
+        const rowsInTable = () => [...table.querySelectorAll("tr[data-row]")];
+
+        function paint(clientY) {
+          const rows = rowsInTable();
+          let end = rows.findIndex(
+            (row) => clientY < row.getBoundingClientRect().bottom,
+          );
+          if (end < 0) end = rows.length - 1;
+          drag.end = end;
+          rows.forEach((row, i) =>
+            row.cells[drag.cellIndex].classList.toggle(
+              "is-filling",
+              i >= Math.min(drag.start, end) && i <= Math.max(drag.start, end),
+            ),
+          );
+        }
+
+        function fill(cell, start, end) {
+          const col = cell.dataset.col;
+          const source = bulkValue(bulkMerged(itemOf(cell)), col);
+          const ids = rowsInTable()
+            .slice(Math.min(start, end), Math.max(start, end) + 1)
+            .map((row) => row.dataset.row);
+          applyBulkToIds(ids, col, source);
+        }
+
+        function autoScroll() {
+          if (!drag) return;
+          const box = scroll.getBoundingClientRect();
+          const step =
+            drag.y > Math.min(box.bottom, innerHeight) - 36
+              ? 10
+              : drag.y < box.top + 60
+                ? -10
+                : 0;
+          if (step && table.isConnected) {
+            scroll.scrollTop += step;
+            paint(drag.y);
+          }
+          requestAnimationFrame(autoScroll);
+        }
+
+        handle.addEventListener("pointerdown", (event) => {
+          event.preventDefault(); // giữ focus để giá trị đang gõ được nhận
+          const input = handle.parentElement.querySelector("[data-input]");
+          input.blur(); // chốt giá trị đang gõ dở
+          const cell = input.closest("td");
+          const start = rowsInTable().indexOf(cell.parentElement);
+          drag = {
+            cell,
+            cellIndex: cell.cellIndex,
+            start,
+            end: start,
+            y: event.clientY,
+          };
+          handle.setPointerCapture(event.pointerId);
+          requestAnimationFrame(autoScroll);
+        });
+        handle.addEventListener("pointermove", (event) => {
+          if (!drag) return;
+          drag.y = event.clientY;
+          paint(event.clientY);
+        });
+        const stop = (apply) => {
+          if (!drag) return;
+          const { cell, start, end } = drag;
+          drag = null;
+          table
+            .querySelectorAll(".is-filling")
+            .forEach((td) => td.classList.remove("is-filling"));
+          if (apply && end !== start && cell.isConnected)
+            fill(cell, start, end);
+        };
+        handle.addEventListener("pointerup", () => stop(true));
+        handle.addEventListener("pointercancel", () => stop(false));
+        handle.addEventListener("dblclick", () => {
+          const cell = handle.parentElement;
+          const rows = rowsInTable();
+          fill(cell, rows.indexOf(cell.parentElement), rows.length - 1);
+        });
+      })();
 
       /* =====================================
    HIỂN THỊ THEO ACCOUNT
@@ -9112,6 +10363,7 @@
           hideLockScreen();
 
           updateCurrentAccountButton();
+          restoreLastPage();
 
           startLockCountdown();
 
@@ -13286,7 +14538,32 @@
          PAGE SWITCH
       ===================================== */
 
+      const lastPageKey = () => "money_log_last_page_" + currentAccountId;
+
+      // Mở lại trang lần trước của Account (nếu còn được phép xem)
+      function restoreLastPage() {
+        let page = "dashboard";
+        try {
+          page = localStorage.getItem(lastPageKey()) || page;
+        } catch (_) {}
+        const features =
+          accounts.find((account) => account.id === currentAccountId)
+            ?.features || {};
+        if (
+          !document.getElementById(page + "Page") ||
+          features[page] === false ||
+          (page === "notifications" && currentAccountRole !== "admin")
+        )
+          page = "dashboard";
+        window.switchPage(page);
+      }
+
       window.switchPage = function (page) {
+        if (isAppUnlocked && currentAccountId) {
+          try {
+            localStorage.setItem(lastPageKey(), page);
+          } catch (_) {}
+        }
         document.querySelectorAll(".page").forEach((element) => {
           element.classList.remove("active");
         });
@@ -14613,6 +15890,9 @@
       loadTheme();
 
       updateTypeUI();
+
+      // Mở lại trang lần trước sau khi tải lại
+      if (isAppUnlocked) restoreLastPage();
     </script>
     <script>
       // Giao diện mobile: chỉ thêm lớp hiển thị, không đụng tới dữ liệu.
