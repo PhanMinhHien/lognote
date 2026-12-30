@@ -15,36 +15,61 @@
       }
 
       :root {
-        --bg: #f5f7fb;
+        --bg: #eef3fb;
         --sidebar: #ffffff;
         --card: #ffffff;
-        --border: #e5e7eb;
-        --text: #111827;
-        --muted: #6b7280;
-        --primary: #111827;
-        --primary-soft: #f3f4f6;
+        --border: #d8e1f0;
+        --text: #0f1f3d;
+        --muted: #5b6b8c;
+        --primary: #1e3a8a;
+        --primary-soft: #e3ebfa;
         --income: #16a34a;
         --income-bg: #ecfdf5;
         --expense: #dc2626;
         --expense-bg: #fef2f2;
-        --shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+        --shadow: 0 8px 30px rgba(15, 35, 80, 0.08);
       }
 
       body.dark {
-        --bg: #0f1115;
-        --sidebar: #15181e;
-        --card: #181c23;
-        --border: #292e38;
-        --text: #f3f4f6;
-        --muted: #9ca3af;
-        --primary: #f3f4f6;
-        --primary-soft: #242933;
+        --bg: #081226;
+        --sidebar: #0b1a36;
+        --card: #0f2041;
+        --border: #213a66;
+        --text: #eaf0fc;
+        --muted: #9fb0d3;
+        --primary: #8fb4ff;
+        --primary-soft: #1a2f57;
         --income: #4ade80;
         --income-bg: rgba(34, 197, 94, 0.12);
         --expense: #f87171;
         --expense-bg: rgba(239, 68, 68, 0.12);
         --shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
       }
+      /* Sidebar navy */
+      .sidebar {
+        --sidebar: #0f2557;
+        --card: #173270;
+        --border: #2a4684;
+        --text: #ffffff;
+        --muted: #b4c4e8;
+        --primary: #dbe7ff;
+        --primary-soft: #1d3a7c;
+        color: var(--text);
+      }
+
+      body.dark .sidebar {
+        --sidebar: #0b1a36;
+        --card: #0f2041;
+        --border: #213a66;
+        --primary: #8fb4ff;
+        --primary-soft: #1a2f57;
+      }
+
+      .sidebar .nav-btn.active {
+        background: #3b6fe0;
+        color: #ffffff;
+      }
+
       /* Date input - Dark mode */
       body.dark input[type="date"],
       body.dark input[type="month"] {
@@ -2483,6 +2508,73 @@
         background: rgba(59, 130, 246, 0.12);
         color: #60a5fa;
       }
+      /* Menu mobile: chia đều 5 mục, không tràn màn hình */
+      @media (max-width: 760px) {
+        .sidebar .nav {
+          display: flex;
+          gap: 4px;
+          overflow: visible;
+        }
+        .sidebar .nav-btn {
+          flex: 1 1 0;
+          min-width: 0;
+          padding: 8px 2px;
+          font-size: 11px;
+          text-align: center;
+          white-space: normal;
+        }
+      }
+      /* Thông báo */
+      .noti-item {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 14px;
+        margin-bottom: 8px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+      }
+      .noti-item:last-child { margin-bottom: 0; }
+      .noti-item.is-unread {
+        background: var(--primary-soft);
+        border-color: var(--primary);
+        box-shadow: inset 4px 0 0 var(--primary);
+      }
+      .noti-icon {
+        flex: 0 0 38px;
+        height: 38px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--card);
+        border: 1px solid var(--border);
+      }
+      .noti-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      .noti-title { font-size: 14px; line-height: 1.4; }
+      .noti-detail { margin-top: 4px; font-size: 13px; color: var(--muted); }
+      .noti-previous {
+        margin-top: 6px;
+        padding: 6px 10px;
+        border-left: 3px solid var(--border);
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .noti-time { margin-top: 6px; font-size: 11px; color: var(--muted); }
+      .noti-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+      .noti-amount { font-weight: 800; white-space: nowrap; }
+      .noti-item.income .noti-amount { color: var(--income); }
+      .noti-item.expense .noti-amount { color: var(--expense); }
+      .noti-delete {
+        width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        opacity: 0.55;
+      }
+      .noti-delete:hover,
+      .noti-delete:focus-visible { opacity: 1; background: var(--expense-bg); }
+
     </style>
   </head>
 
@@ -2505,6 +2597,7 @@
           <button class="nav-btn active" data-page="dashboard" onclick="switchPage('dashboard')">📊 Dashboard</button>
           <button class="nav-btn" data-page="transactions" onclick="switchPage('transactions')">💳 Transactions</button>
           <button class="nav-btn" data-page="roomRent" onclick="switchPage('roomRent')">🏠 Quản lý tiền phòng</button>
+          <button class="nav-btn" id="adminNotificationBtn" data-page="notifications" onclick="switchPage('notifications')" style="display: none; position: relative">🔔 Thông báo <span id="adminNotificationBadge" style="display: none; position: absolute; top: 4px; right: 8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #ef4444; color: white; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center">0</span></button>
           <button class="nav-btn" data-page="settings" onclick="switchPage('settings')">⚙️ Settings</button>
         </nav>
 
@@ -2515,28 +2608,7 @@
         </div> -->
         <div class="sidebar-bottom">
           <button class="theme-btn" id="currentAccountBtn" onclick="openAccountSwitcher()" style="margin-bottom: 8px">👤 Account</button>
-          <button class="theme-btn" id="adminNotificationBtn" onclick="toggleAdminNotifications()" style="margin-bottom: 8px; display: none; position: relative">
-            🔔 Thông báo
-            <span id="adminNotificationBadge" style="display: none; position: absolute; top: 6px; right: 8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #ef4444; color: white; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center"> 0 </span>
-          </button>
           <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">🌙 Dark mode</button>
-        </div>
-        <div id="adminNotificationPanel" style="display: none; position: fixed; left: 220px; bottom: 70px; width: min(380px, calc(100vw - 240px)); max-height: 500px; overflow-y: auto; z-index: 9999; background: var(--card); border: 1px solid var(--border-color, #ddd); border-radius: 14px; box-shadow: 0 12px 35px rgba(0, 0, 0, 0.18); padding: 16px">
-          <div style="margin-bottom: 12px">
-            <div style="font-size: 17px; font-weight: 700">🔔 Thông báo</div>
-
-            <div style="display: flex; gap: 8px; margin: 10px 0">
-              <button class="theme-btn" onclick="markAllAdminNotificationsRead()" style="flex: 1">✓ Đọc tất cả</button>
-
-              <button class="theme-btn" onclick="deleteAllAdminNotifications()" style="flex: 1; color: #ef4444">🗑️ Xóa tất cả</button>
-            </div>
-
-            <div id="adminNotificationList"></div>
-          </div>
-
-          <!-- <div id="adminNotificationList">
-            <div class="empty-state">Chưa có thông báo.</div>
-          </div> -->
         </div>
       </aside>
 
@@ -3235,6 +3307,22 @@
             </div>
           </details>
         </section>
+        <section id="notificationsPage" class="page">
+          <div class="topbar">
+            <div>
+              <div class="page-title">🔔 Thông báo</div>
+              <div class="page-subtitle">Hoạt động thu chi của các user khác</div>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap">
+              <button class="secondary-btn" type="button" onclick="markAllAdminNotificationsRead()">✓ Đọc tất cả</button>
+              <button class="secondary-btn" type="button" onclick="deleteAllAdminNotifications()" style="color: #ef4444">🗑️ Xóa tất cả</button>
+            </div>
+          </div>
+          <div class="card" style="padding: 16px">
+            <div id="adminNotificationList"></div>
+          </div>
+        </section>
+
         <section id="settingsPage" class="page">
           <div class="topbar">
             <div>
@@ -3637,9 +3725,8 @@
     <script type="module">
       import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
 
-      import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, getDoc, getDocs, setDoc, onSnapshot, serverTimestamp, writeBatch, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
-
-      const firebaseConfig = {
+      import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, getDoc, getDocs, getDocsFromServer, setDoc, onSnapshot, serverTimestamp, writeBatch, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+  const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -3647,6 +3734,8 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
+
+     
 
       let db = null;
       let transactions = [];
@@ -4563,7 +4652,7 @@
       async function loadAccounts() {
         if (!db) return [];
 
-        const snapshot = await getDocs(collection(db, "accounts"));
+        const snapshot = await getDocsFromServer(collection(db, "accounts"));
 
         const loadedAccounts = snapshot.docs
           .map((item) => ({
@@ -5521,7 +5610,12 @@
 
         const isAdmin = isAppUnlocked && currentAccountId && currentAccountRole === "admin";
 
-        button.style.display = isAdmin ? "block" : "none";
+        button.style.display = isAdmin ? "" : "none";
+
+        // Hết quyền Admin (khóa app, đổi Account) thì rời trang Thông báo
+        if (!isAdmin && document.getElementById("notificationsPage").classList.contains("active")) {
+          window.switchPage("dashboard");
+        }
 
         if (!isAdmin) {
           badge.style.display = "none";
@@ -5560,7 +5654,9 @@
           .map((notification) => {
             const isExpense = notification.transactionType === "expense";
 
-            const typeText = isExpense ? "Chi" : "Thu";
+            const isTransfer = notification.transactionType === "transfer";
+            const tone = isTransfer ? "transfer" : isExpense ? "expense" : "income";
+            const typeText = isTransfer ? "chuyển tiền" : isExpense ? "giao dịch Chi" : "giao dịch Thu";
 
             const eventType = notification.type;
 
@@ -5582,13 +5678,15 @@
 
             const accountName = escapeHtml(notification.accountName || "Account");
 
-            const categoryOrSource = escapeHtml(notification.category || notification.source || "Giao dịch");
+            const sourceText = notification.source ? getSourceLabel(notification.source) : "";
+            const detail = [notification.category, sourceText, notification.note].filter(Boolean).map(escapeHtml).join(" · ");
+
+            const createdAt = notification.createdAt?.toDate?.();
+            const timeText = createdAt ? createdAt.toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : "";
 
             const amount = formatMoney(Number(notification.amount || 0));
 
-            const note = notification.note ? escapeHtml(notification.note) : "";
-
-            const unreadStyle = notification.read === true ? "" : "background: rgba(59,130,246,0.08);";
+            const unreadClass = notification.read === true ? "" : " is-unread";
 
             // Thông tin trước khi sửa
             let previousInfo = "";
@@ -5596,145 +5694,33 @@
             if (eventType === "transaction_edited" && notification.previous) {
               const previous = notification.previous;
 
-              const previousType = previous.type === "expense" ? "Chi" : "Thu";
+              const previousType = previous.type === "transfer" ? "Chuyển tiền" : previous.type === "expense" ? "Chi" : "Thu";
 
-              const previousCategory = escapeHtml(previous.category || previous.source || "Giao dịch");
+              const previousCategory = escapeHtml(previous.category || (previous.source ? getSourceLabel(previous.source) : ""));
 
               const previousAmount = formatMoney(Number(previous.amount || 0));
 
-              previousInfo = `
-          <div style="
-            margin-top: 8px;
-            padding: 8px;
-            border-radius: 8px;
-            background: rgba(128,128,128,0.08);
-            font-size: 12px;
-          ">
-            <div style="font-weight: 700; margin-bottom: 4px;">
-              Trước khi sửa
-            </div>
-            <div>
-              ${previousType} · ${previousCategory}
-              · ${previousAmount}
-            </div>
-          </div>
-        `;
+              previousInfo = `<div class="noti-previous">Trước khi sửa: ${[previousType, previousCategory, previousAmount].filter(Boolean).join(" · ")}</div>`;
             }
 
             return `
-        <div
-          style="
-            padding: 12px;
-            border-radius: 10px;
-            margin-bottom: 8px;
-            border: 1px solid var(--border-color, #ddd);
-            ${unreadStyle}
-          "
-        >
-          <div
-            style="
-              display: flex;
-              justify-content: space-between;
-              gap: 10px;
-            "
-          >
-            <div style="min-width: 0;">
-              <div style="font-weight: 700;">
-                ${actionIcon}
-                ${actionText} giao dịch ${typeText}
-              </div>
-
-              <div style="margin-top: 4px;">
-                <strong>${accountName}</strong>
-              </div>
-            </div>
-
-            <div style="
-  display: flex;
-  align-items: center;
-  gap: 8px;
-">
-  <div style="
-    font-weight: 700;
-    white-space: nowrap;
-    color: ${isExpense ? "#ef4444" : "#16a34a"};
-  ">
-    ${amount}
-  </div>
-
-  <button
-    class="theme-btn"
-    onclick="deleteAdminNotification('${notification.id}')"
-    title="Xóa thông báo"
-    style="
-      padding: 5px 8px;
-      color: #ef4444;
-      min-width: 32px;
-    "
-  >
-    🗑️
-  </button>
-</div>
+        <div class="noti-item ${tone}${unreadClass}">
+          <div class="noti-icon">${actionIcon}</div>
+          <div class="noti-body">
+            <div class="noti-title"><strong>${accountName}</strong> ${actionText} ${typeText}</div>
+            ${detail ? `<div class="noti-detail">${detail}</div>` : ""}
+            ${previousInfo}
+            <div class="noti-time">${timeText}</div>
           </div>
-
-          <div
-            style="
-              margin-top: 6px;
-              font-size: 13px;
-              opacity: 0.8;
-            "
-          >
-            ${categoryOrSource}
-            ${note ? " · " + note : ""}
+          <div class="noti-side">
+            <div class="noti-amount">${amount}</div>
+            <button class="noti-delete" type="button" onclick="deleteAdminNotification('${notification.id}')" title="Xóa thông báo">🗑️</button>
           </div>
-
-          ${previousInfo}
         </div>
       `;
           })
           .join("");
       }
-
-      window.toggleAdminNotifications = function () {
-        const panel = document.getElementById("adminNotificationPanel");
-
-        if (!panel) return;
-
-        const isVisible = panel.style.display !== "none";
-
-        panel.style.display = isVisible ? "none" : "block";
-
-        if (!isVisible) {
-          renderAdminNotifications();
-        }
-      };
-      // =====================================
-      // CLOSE ADMIN NOTIFICATIONS WHEN CLICK OUTSIDE
-      // =====================================
-
-      document.addEventListener("click", function (event) {
-        const panel = document.getElementById("adminNotificationPanel");
-
-        const toggleButton = document.getElementById("adminNotificationBtn");
-
-        if (!panel) return;
-
-        const isVisible = panel.style.display !== "none";
-
-        if (!isVisible) return;
-
-        // Click bên trong panel hoặc nút toggle thì không đóng
-        if (panel.contains(event.target) || toggleButton?.contains(event.target)) {
-          return;
-        }
-
-        // Click bên ngoài thì đóng panel
-        panel.style.display = "none";
-      });
-
-      /* =====================================
-   DELETE SINGLE ADMIN NOTIFICATION
-===================================== */
 
       window.deleteAdminNotification = async function (id) {
         if (!db || !isAppUnlocked || currentAccountRole !== "admin") {
@@ -5846,12 +5832,6 @@
         adminNotifications = [];
         updateAdminNotificationUI();
         renderAdminNotifications();
-
-        const panel = document.getElementById("adminNotificationPanel");
-
-        if (panel) {
-          panel.style.display = "none";
-        }
       }
 
       /* =====================================
@@ -6390,15 +6370,6 @@
         try {
           await loadAccounts();
 
-          /*
-      Nếu chưa có accounts:
-      tạo Account đầu tiên và migrate dữ liệu cũ.
-    */
-          if (!accounts.length) {
-            await migrateLegacyData();
-            await loadAccounts();
-          }
-
           renderAccountList();
 
           /*
@@ -6526,93 +6497,6 @@
         } finally {
           hideStartupScreen();
         }
-      }
-
-      /* =====================================
-   LEGACY DATA MIGRATION
-===================================== */
-
-      async function migrateLegacyData() {
-        if (!db) return;
-
-        /*
-    Kiểm tra dữ liệu cũ.
-  */
-        const oldTransactions = await getDocs(collection(db, "transactions"));
-
-        const oldLockDoc = await getDoc(doc(db, "settings", "appLock"));
-
-        /*
-    Tạo Account đầu tiên.
-  */
-        const accountRef = await addDoc(collection(db, "accounts"), {
-          name: "hien",
-          role: "admin",
-
-          migratedFromLegacy: true,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-
-        const accountId = accountRef.id;
-
-        /*
-    Copy App Lock cũ.
-  */
-        if (oldLockDoc.exists()) {
-          const oldLockData = oldLockDoc.data();
-
-          await setDoc(doc(db, "accounts", accountId, "settings", "appLock"), {
-            ...oldLockData,
-            migratedAt: serverTimestamp(),
-          });
-        }
-
-        /*
-    Copy transactions cũ.
-  */
-        if (!oldTransactions.empty) {
-          let batch = writeBatch(db);
-
-          let count = 0;
-
-          for (const oldDoc of oldTransactions.docs) {
-            const targetRef = doc(db, "accounts", accountId, "transactions", oldDoc.id);
-
-            batch.set(targetRef, oldDoc.data());
-
-            count++;
-
-            /*
-        Firestore batch tối đa 500 writes.
-      */
-            if (count === 450) {
-              await batch.commit();
-
-              batch = writeBatch(db);
-
-              count = 0;
-            }
-          }
-
-          if (count > 0) {
-            await batch.commit();
-          }
-        }
-
-        /*
-    Chọn Account vừa tạo.
-  */
-        currentAccountId = accountId;
-
-        currentAccountName = "Personal";
-        currentAccountRole = "admin";
-        localStorage.setItem(SELECTED_ACCOUNT_KEY, accountId);
-
-        /*
-    KHÔNG xóa dữ liệu cũ.
-    Giữ nguyên để rollback nếu cần.
-  */
       }
 
       /* =====================================
@@ -7050,11 +6934,12 @@
             await createAdminTransactionNotification("transaction_added", transactionRef.id, data);
           }
 
+          const wasEditing = Boolean(editingTransferId);
           closeTransferModal();
 
           await window.showAppDialog({
             title: "Lưu thành công",
-            message: editingTransferId ? "Chuyển tiền đã được cập nhật." : "Chuyển tiền đã được lưu.",
+            message: wasEditing ? "Chuyển tiền đã được cập nhật." : "Chuyển tiền đã được lưu.",
             type: "success",
           });
         } catch (error) {
@@ -7176,11 +7061,12 @@
             await createAdminTransactionNotification("transaction_added", transactionRef.id, data);
           }
 
+          const wasEditing = Boolean(editingId);
           closeModal();
 
           await window.showAppDialog({
             title: "Lưu thành công",
-            message: editingId ? "Giao dịch đã được cập nhật thành công." : "Giao dịch mới đã được lưu thành công.",
+            message: wasEditing ? "Giao dịch đã được cập nhật thành công." : "Giao dịch mới đã được lưu thành công.",
             type: "success",
           });
         } catch (error) {
@@ -8742,6 +8628,8 @@
 
             // Giữ lại số tiền đã nhận trước đó.
             paidAmount: Number(existingData.paidAmount || 0),
+            paidCash: Number(existingData.paidCash || 0),
+            paidBank: Number(existingData.paidBank || 0),
 
             createdAt: existingSnapshot.exists() ? existingData.createdAt || serverTimestamp() : serverTimestamp(),
           });
@@ -10098,19 +9986,19 @@ rentIncomeBankValue: rentNetBank,
               legend: {
                 position: "bottom",
                 labels: {
-                  color: isDark ? "#f3f4f6" : "#374151",
+                  color: isDark ? "#eaf0fc" : "#0f1f3d",
                 },
               },
             },
             scales: {
               x: {
                 grid: { display: false },
-                ticks: { color: isDark ? "#9ca3af" : "#6b7280" },
+                ticks: { color: isDark ? "#9fb0d3" : "#5b6b8c" },
               },
               y: {
                 beginAtZero: true,
                 ticks: {
-                  color: isDark ? "#9ca3af" : "#6b7280",
+                  color: isDark ? "#9fb0d3" : "#5b6b8c",
                   callback: (value) => formatCompactMoney(value),
                 },
               },
