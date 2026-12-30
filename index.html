@@ -27,9 +27,9 @@
       );
 
       // Chuột phải: vẫn cho dùng trong ô nhập để còn dán được.
-      document.addEventListener("contextmenu", (event) => {
-        if (!event.target.closest("input, textarea")) event.preventDefault();
-      });
+      // document.addEventListener("contextmenu", (event) => {
+      //   if (!event.target.closest("input, textarea")) event.preventDefault();
+      // });
     </script>
     <style>
       * {
@@ -878,9 +878,9 @@
           padding: 5px 8px 12px;
         }
 
-        .nav {
+        /* .nav {
           flex-direction: row;
-        }
+        } */
 
         .nav-btn {
           flex: 1;
@@ -1391,24 +1391,22 @@
       .category-add-row {
         display: flex;
         align-items: center;
+        flex-direction: row;
         gap: 10px;
         margin-top: 16px;
         margin-bottom: 18px;
       }
 
+
       .category-add-row input {
         flex: 1;
         min-width: 0;
-        height: 48px;
+        /* height: 48px; */
         box-sizing: border-box;
-
-        padding: 0 16px;
+        /* padding: 0 16px; */
       }
 
       .category-add-row button {
-        height: 48px;
-        padding: 0 22px;
-        flex-shrink: 0;
         white-space: nowrap;
       }
 
@@ -2542,11 +2540,14 @@
         .sidebar .nav-btn {
           flex: 1 1 0;
           min-width: 0;
-          padding: 8px 2px;
-          font-size: 11px;
+          /* padding: 8px 2px; */
+          /* font-size: 11px; */
           text-align: center;
           white-space: normal;
         }
+       th, td{
+        min-width: 150px;
+       }
       }
       /* Hiển thị theo Account */
       .feature-off { display: none !important; }
@@ -3549,7 +3550,7 @@
 
               <button class="secondary-btn" onclick="lockApp(true)">🔒 Khóa ngay</button>
             </div>
-            <div data-feature="categories" class="card settings-card">
+            <div data-feature="categories field" class="card settings-card">
               <div class="panel-title">Categories</div>
 
               <div class="settings-description">
@@ -3557,7 +3558,7 @@
                 <strong id="categorySettingsAccountName">—</strong>.
               </div>
 
-              <div class="category-add-row">
+              <div class="category-add-row field">
                 <input id="newCategoryName" type="text" placeholder="Tên Category mới..." autocomplete="off" maxlength="50" />
 
                 <button id="addCategoryBtn" class="primary-btn" type="button" onclick="addCategory()">＋ Thêm</button>
