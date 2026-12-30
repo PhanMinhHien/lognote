@@ -7,6 +7,30 @@
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
+    <script>
+      // Chặn xem source và DevTools (chỉ cản thao tác thông thường, không phải bảo mật).
+      document.addEventListener(
+        "keydown",
+        (event) => {
+          const mod = event.ctrlKey || event.metaKey;
+          const code = event.code;
+
+          const viewSource = mod && code === "KeyU";
+          const devTools = code === "F12" || (mod && (event.shiftKey || event.altKey) && ["KeyI", "KeyJ", "KeyC"].includes(code));
+
+          if (viewSource || devTools) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        },
+        true,
+      );
+
+      // Chuột phải: vẫn cho dùng trong ô nhập để còn dán được.
+      document.addEventListener("contextmenu", (event) => {
+        if (!event.target.closest("input, textarea")) event.preventDefault();
+      });
+    </script>
     <style>
       * {
         box-sizing: border-box;
@@ -3867,7 +3891,7 @@
 
       import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, getDoc, getDocs, getDocsFromServer, setDoc, onSnapshot, serverTimestamp, Timestamp, writeBatch, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
-      const firebaseConfig = {
+       const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
