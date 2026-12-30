@@ -31,9 +31,9 @@
       );
 
       // Chuột phải: vẫn cho dùng trong ô nhập để còn dán được.
-      // document.addEventListener("contextmenu", (event) => {
-      //   if (!event.target.closest("input, textarea")) event.preventDefault();
-      // });
+      document.addEventListener("contextmenu", (event) => {
+        if (!event.target.closest("input, textarea")) event.preventDefault();
+      });
     </script>
     <style>
       * {
