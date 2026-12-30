@@ -2563,6 +2563,14 @@
         min-width: 150px;
        }
       }
+      /* Nhiều ngân hàng */
+      .bank-breakdown { display: grid; gap: 4px; margin: 4px 0 0 22px; font-size: 12px; }
+      .bank-breakdown:empty { display: none; }
+      .bank-row { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); }
+      .bank-row strong { color: var(--text); white-space: nowrap; }
+      .bank-setting-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+      .bank-setting-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+      .bank-setting-row.is-hidden span { color: var(--muted); }
       /* Hiển thị theo Account */
       .feature-off { display: none !important; }
       .dashboard-grid:has(> .feature-off) { grid-template-columns: minmax(0, 1fr); }
@@ -3700,6 +3708,16 @@
 
               <button class="secondary-btn" onclick="lockApp(true)">🔒 Khóa ngay</button>
             </div>
+            <div class="card settings-card">
+              <div class="panel-title">🏦 Ngân hàng của tôi</div>
+              <div class="settings-description">Thêm từng ngân hàng để theo dõi tiền vào ra riêng. Ẩn ngân hàng không còn dùng, giao dịch cũ vẫn được giữ.</div>
+              <div class="category-add-row field">
+                <input id="newBankName" type="text" placeholder="Ví dụ: Vietcombank" autocomplete="off" maxlength="30" />
+                <button class="primary-btn" type="button" onclick="addBank()">＋ Thêm</button>
+              </div>
+              <div id="bankSettingsList"></div>
+              <div id="bankSettingsMessage" class="settings-description" role="status"></div>
+            </div>
             <div data-feature="categories field" class="card settings-card">
               <div class="panel-title">Categories</div>
 
@@ -4034,7 +4052,8 @@
       import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
 
       import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, getDoc, getDocs, getDocsFromServer, setDoc, onSnapshot, serverTimestamp, Timestamp, writeBatch, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
- const firebaseConfig = {
+
+      const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -4042,7 +4061,6 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
-      
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -4245,6 +4263,192 @@
 
         return doc(db, "accounts", currentAccountId, "settings", "appLock");
       }
+      /* =====================================
+         NHIỀU NGÂN HÀNG
+         source vẫn là "cash" / "bank"; bankId cho biết ngân hàng nào.
+         Trong ô chọn: "cash", "bank" (chưa phân loại), "bank:<id>".
+      ===================================== */
+      let accountBanks = [];
+      let unsortedBalance = 0; // tiền "Ngân hàng" trong Số dư chưa gắn ngân hàng
+
+      const needsBankPick = (...ids) => ids.some((id) => document.getElementById(id)?.selectedOptions[0]?.dataset.pick);
+      const askBankPick = () => window.showAppDialog({ title: "Chưa chọn ngân hàng", message: "Vui lòng chọn ngân hàng cho giao dịch này.", type: "warning" });
+
+      function getAccountBanksRef() {
+        if (!db || !currentAccountId) throw new Error("Chưa chọn Account.");
+        return doc(db, "accounts", currentAccountId, "settings", "banks");
+      }
+
+      async function loadAccountBanks() {
+        const accountId = currentAccountId;
+        accountBanks = [];
+        try {
+          const snapshot = await getDoc(getAccountBanksRef());
+          if (accountId !== currentAccountId) return;
+          accountBanks = snapshot.exists() && Array.isArray(snapshot.data().banks) ? snapshot.data().banks : [];
+        } catch (error) {
+          console.error("Load banks error:", error);
+        }
+        refreshBankUI();
+      }
+
+      const sourceValue = (source, bankId) => (source === "bank" ? (bankId ? "bank:" + bankId : "bank") : "cash");
+
+      function parseSourceValue(value) {
+        const [source, bankId = ""] = String(value || "cash").split(":");
+        return { source, bankId };
+      }
+
+      function bankName(bankId) {
+        return accountBanks.find((bank) => bank.id === bankId)?.name || "";
+      }
+
+      // Đổ danh sách vào ô chọn nguồn tiền. Ngân hàng đã ẩn chỉ hiện khi đang được chọn.
+      function fillSourceSelect(id, value, allOption) {
+        const select = document.getElementById(id);
+        if (!select) return;
+        const current = value ?? select.value;
+        const options = [];
+        if (allOption) options.push(["all", "Tất cả nguồn tiền"]);
+        options.push(["cash", "💵 Tiền mặt"]);
+        const banks = accountBanks.filter((bank) => !bank.hidden || current === "bank:" + bank.id);
+        if (!banks.length) options.push(["bank", "🏦 Ngân hàng"]);
+        else {
+          if (allOption) options.push(["bank", "🏦 Tất cả ngân hàng"]);
+          banks.forEach((bank) => options.push(["bank:" + bank.id, "🏦 " + bank.name]));
+          if (!allOption) {
+            // Còn tiền cũ chưa gắn ngân hàng thì vẫn cho chuyển đi / sửa
+            const legacy = (id === "transferFrom" && unsortedBalance !== 0) || (id === "roomPaymentSource" && roomPaymentModalData?.mode === "edit" && roomSlotAmount("bank") > 0);
+            if (legacy) options.push(["bank", "🏦 Chưa phân loại"]);
+            // Đang sửa giao dịch cũ: bắt chọn ngân hàng, không tự nhảy sang Tiền mặt
+            else if (current === "bank") options.push(["bank", "🏦 Chọn ngân hàng…", true]);
+          }
+        }
+        select.innerHTML = options.map(([v, label, pick]) => `<option value="${escapeHtml(v)}"${pick ? ' data-pick="1"' : ""}>${escapeHtml(label)}</option>`).join("");
+        select.value = current;
+        if (select.selectedIndex < 0) select.value = options[0][0];
+      }
+
+      function refreshBankUI() {
+        fillSourceSelect("filterSource", undefined, true);
+        ["transactionSource", "transferFrom", "transferTo", "roomPaymentSource"].forEach((id) => fillSourceSelect(id));
+        renderBankSettings();
+        if (isAppUnlocked) renderEverything();
+      }
+
+      // Số dư từng ngân hàng, cùng công thức với dòng "Ngân hàng" của thẻ tương ứng
+      function renderBankBreakdown(valueId, totals) {
+        const row = document.getElementById(valueId)?.closest(".kpi-source-row");
+        if (!row) return;
+        let box = row.parentElement.querySelector(".bank-breakdown");
+        if (!box) {
+          box = document.createElement("div");
+          box.className = "bank-breakdown";
+          row.after(box);
+        }
+        const rows = accountBanks.map((bank) => [bank.name, totals.get(bank.id) || 0, bank.hidden]).filter(([, amount, hidden]) => !hidden || amount !== 0);
+        const other = [...totals].filter(([id]) => !bankName(id)).reduce((sum, [, amount]) => sum + amount, 0);
+        if (accountBanks.length && other !== 0) rows.push(["Chưa phân loại", other]);
+        box.innerHTML = accountBanks.length ? rows.map(([name, amount]) => `<div class="bank-row"><span>${escapeHtml(name)}</span><strong>${formatMoney(amount)}</strong></div>`).join("") : "";
+      }
+
+      function renderBankBalances() {
+        const personal = new Map();
+        const rent = new Map();
+        const add = (map, id, amount) => map.set(id || "", (map.get(id || "") || 0) + amount);
+        const income = new Map();
+        const expense = new Map();
+        const monthExpense = new Map();
+        const month = getCurrentMonth();
+
+        transactions.forEach((item) => {
+          const amount = Number(item.amount || 0);
+          const isRent = item.type === "income" ? item.incomeKind === "rent" : item.fundType === "rent";
+          if (item.type === "transfer") {
+            if (isRent) return;
+            if (item.fromSource === "bank") add(personal, item.fromBankId, -amount);
+            if (item.toSource === "bank") add(personal, item.toBankId, amount);
+          } else if (item.source === "bank") {
+            add(isRent ? rent : personal, item.bankId, item.type === "income" ? amount : -amount);
+            if (!isRent) {
+              add(item.type === "income" ? income : expense, item.bankId, amount);
+              if (item.type === "expense" && String(item.date || "").startsWith(month)) add(monthExpense, item.bankId, amount);
+            }
+          }
+        });
+
+        roomRentBills.forEach((bill) => {
+          let left = Number(bill.paidBank || 0);
+          Object.entries(bill.paidByBank || {}).forEach(([id, amount]) => {
+            add(rent, id, Number(amount || 0));
+            left -= Number(amount || 0);
+          });
+          if (left) add(rent, "", left);
+        });
+
+        renderBankBreakdown("balanceBankValue", personal);
+        renderBankBreakdown("rentIncomeBankValue", rent);
+        renderBankBreakdown("incomeBankValue", income);
+        renderBankBreakdown("expenseBankValue", expense);
+        renderBankBreakdown("monthExpenseBankValue", monthExpense);
+        unsortedBalance = [...personal].filter(([id]) => !bankName(id)).reduce((sum, [, amount]) => sum + amount, 0);
+      }
+
+      /* ----- Settings: Ngân hàng của tôi ----- */
+      function renderBankSettings() {
+        const list = document.getElementById("bankSettingsList");
+        if (!list) return;
+        list.innerHTML = accountBanks.length
+          ? accountBanks
+              .map(
+                (bank) => `<div class="bank-setting-row${bank.hidden ? " is-hidden" : ""}">
+                  <span>${escapeHtml(bank.name)}${bank.hidden ? " (đã ẩn)" : ""}</span>
+                  <button type="button" class="action-btn" data-bank-rename="${escapeHtml(bank.id)}">Đổi tên</button>
+                  <button type="button" class="action-btn" data-bank-toggle="${escapeHtml(bank.id)}">${bank.hidden ? "Hiện" : "Ẩn"}</button>
+                </div>`,
+              )
+              .join("")
+          : '<div class="settings-description">Chưa có ngân hàng nào.</div>';
+        list.querySelectorAll("[data-bank-rename]").forEach((button) => button.addEventListener("click", () => renameBank(button.dataset.bankRename)));
+        list.querySelectorAll("[data-bank-toggle]").forEach((button) => button.addEventListener("click", () => saveBanks(accountBanks.map((bank) => (bank.id === button.dataset.bankToggle ? { ...bank, hidden: !bank.hidden } : bank)))));
+      }
+
+      async function saveBanks(next) {
+        const message = document.getElementById("bankSettingsMessage");
+        if (!isAppUnlocked || !currentAccountId) return false;
+        try {
+          await setDoc(getAccountBanksRef(), { banks: next, updatedAt: serverTimestamp() });
+          accountBanks = next;
+          message.textContent = "";
+          refreshBankUI();
+          return true;
+        } catch (error) {
+          console.error("Save banks error:", error);
+          message.textContent = "Không lưu được: " + (error.message || "lỗi không xác định");
+          return false;
+        }
+      }
+
+      const bankNameTaken = (name, exceptId) => accountBanks.some((bank) => bank.id !== exceptId && bank.name.toLowerCase() === name.toLowerCase());
+
+      window.addBank = async function () {
+        const input = document.getElementById("newBankName");
+        const name = input.value.trim();
+        if (!name) return;
+        if (bankNameTaken(name)) {
+          document.getElementById("bankSettingsMessage").textContent = "Ngân hàng này đã có.";
+          return;
+        }
+        const id = "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        if (await saveBanks([...accountBanks, { id, name, hidden: false }])) input.value = "";
+      };
+
+      async function renameBank(id) {
+        const name = window.prompt("Tên mới của ngân hàng:", bankName(id))?.trim();
+        if (!name || bankNameTaken(name, id)) return;
+        await saveBanks(accountBanks.map((bank) => (bank.id === id ? { ...bank, name } : bank)));
+      }
+
       function getAccountCategoriesRef() {
         if (!db || !currentAccountId) {
           throw new Error("Chưa chọn Account.");
@@ -5046,7 +5250,7 @@
       const BACKUP_FORMAT = "money-log-backup";
       const BACKUP_COLLECTIONS = ["transactions", "rooms", "roomBills"];
       // Không sao lưu appLock: tránh để mã băm mật khẩu nằm trong file.
-      const BACKUP_SETTINGS = ["categories", "preferences", "roomRentConfig"];
+      const BACKUP_SETTINGS = ["categories", "banks", "preferences", "roomRentConfig"];
       let backupBusy = false;
 
       function canUseBackup() {
@@ -5213,6 +5417,7 @@
 
           if (account.id === currentAccountId) {
             await loadAccountCategories();
+            await loadAccountBanks();
             refreshCategoryUI();
             renderCategorySettings();
             await loadSharedDateFilter();
@@ -5285,7 +5490,7 @@
         list.innerHTML = items
           .map((item) => {
             const data = item.data;
-            const source = data.type === "transfer" ? getSourceLabel(data.fromSource) + " → " + getSourceLabel(data.toSource) : getSourceLabel(data.source);
+            const source = data.type === "transfer" ? getSourceLabel(data.fromSource, data.fromBankId) + " → " + getSourceLabel(data.toSource, data.toBankId) : getSourceLabel(data.source, data.bankId);
             const detail = [formatDate(data.date), getTrashTypeLabel(data.type), data.category, source, data.note].filter(Boolean).join(" · ");
             const deletedAt = item.deletedAt?.toDate?.().toLocaleString("vi-VN") || "";
             const deletedInfo = inTrash ? `<div class="trash-meta">Xóa bởi ${escapeHtml(item.deletedByName || "Admin")} ${escapeHtml(deletedAt)}</div>` : "";
@@ -6154,6 +6359,7 @@
           currentAccountName = account.name || "Account";
           currentAccountRole = account.role === "admin" ? "admin" : "user";
           accountCategories = [];
+          accountBanks = [];
           updateSettingsAccountName();
 
           await loadSharedDateFilter();
@@ -6310,6 +6516,8 @@
         window.resetTrashTool();
         transactions = [];
         accountCategories = [];
+        accountBanks = [];
+        document.querySelectorAll(".bank-breakdown").forEach((box) => box.remove());
 
         // Clear Room Rent data
         clearRoomRentSensitiveUI();
@@ -6823,6 +7031,7 @@
           // =====================================
 
           await loadAccountCategories();
+          await loadAccountBanks();
           refreshCategoryUI();
           await loadSharedDateFilter();
           // =====================================
@@ -7289,6 +7498,7 @@
               lockExpiry = savedLockExpiry;
 
               await loadAccountCategories();
+              await loadAccountBanks();
               refreshCategoryUI();
               await loadSharedDateFilter();
               hideAccountScreen();
@@ -7641,20 +7851,14 @@
         }
       }
       function updateTransferToSource() {
-        const fromSelect = document.getElementById("transferFrom");
-        const toSelect = document.getElementById("transferTo");
+        const from = document.getElementById("transferFrom");
+        const to = document.getElementById("transferTo");
 
-        if (!fromSelect || !toSelect) return;
+        if (!from || !to) return;
 
-        const fromSource = fromSelect.value;
-
-        if (fromSource === "cash") {
-          // Từ Tiền mặt → chỉ được đến Ngân hàng
-          toSelect.value = "bank";
-        } else {
-          // Từ Ngân hàng → chỉ được đến Tiền mặt
-          toSelect.value = "cash";
-        }
+        // Không cho chọn trùng nguồn chuyển; chuyển giữa 2 ngân hàng thì được
+        [...to.options].forEach((option) => (option.disabled = option.value === from.value));
+        if (to.value === from.value || to.selectedIndex < 0) to.value = [...to.options].find((option) => !option.disabled)?.value || "";
       }
       /* =====================================
    TRANSFER
@@ -7678,9 +7882,9 @@
 
           document.getElementById("transferAmount").value = transaction.amount != null ? formatMoneyInput(transaction.amount) : "";
 
-          document.getElementById("transferFrom").value = transaction.fromSource || "cash";
+          fillSourceSelect("transferFrom", sourceValue(transaction.fromSource, transaction.fromBankId));
 
-          document.getElementById("transferTo").value = transaction.toSource || "bank";
+          fillSourceSelect("transferTo", sourceValue(transaction.toSource || "bank", transaction.toBankId));
 
           document.getElementById("transferNote").value = transaction.note || "";
 
@@ -7691,9 +7895,10 @@
 
           document.getElementById("transferAmount").value = "";
 
-          document.getElementById("transferFrom").value = "cash";
+          fillSourceSelect("transferFrom", "cash");
 
-          document.getElementById("transferTo").value = "bank";
+          const firstBank = accountBanks.find((bank) => !bank.hidden);
+          fillSourceSelect("transferTo", sourceValue("bank", firstBank?.id));
 
           document.getElementById("transferNote").value = "";
         }
@@ -7740,9 +7945,14 @@
 
         const amount = parseMoneyInput(amountInput);
 
-        const fromSource = document.getElementById("transferFrom").value;
+        if (needsBankPick("transferFrom", "transferTo")) {
+          await askBankPick();
+          return;
+        }
 
-        const toSource = document.getElementById("transferTo").value;
+        const { source: fromSource, bankId: fromBankId } = parseSourceValue(document.getElementById("transferFrom").value);
+
+        const { source: toSource, bankId: toBankId } = parseSourceValue(document.getElementById("transferTo").value);
 
         const note = document.getElementById("transferNote").value.trim();
 
@@ -7766,7 +7976,7 @@
           return;
         }
 
-        if (fromSource === toSource) {
+        if (sourceValue(fromSource, fromBankId) === sourceValue(toSource, toBankId)) {
           await window.showAppDialog({
             title: "Nguồn tiền không hợp lệ",
             message: "Nguồn chuyển và nguồn nhận phải khác nhau.",
@@ -7781,7 +7991,9 @@
           amount: Math.round(amount),
           date,
           fromSource,
+          fromBankId,
           toSource,
+          toBankId,
           fundType: transactions.find((item) => item.id === editingTransferId)?.fundType || "personal",
           note,
           updatedAt: serverTimestamp(),
@@ -7851,7 +8063,11 @@
 
         const note = document.getElementById("transactionNote").value.trim();
 
-        let source = document.getElementById("transactionSource").value || "cash";
+        if (needsBankPick("transactionSource")) {
+          await askBankPick();
+          return;
+        }
+        const { source, bankId } = parseSourceValue(document.getElementById("transactionSource").value);
 
         const incomeKind = currentTransactionType === "income" ? document.getElementById("transactionIncomeKind")?.value || "normal" : "normal";
 
@@ -7888,6 +8104,7 @@
           date,
           category,
           source,
+          bankId,
           incomeKind,
           fundType,
           note,
@@ -8053,7 +8270,7 @@
 
         document.getElementById("transactionNote").value = transaction.note || "";
 
-        document.getElementById("transactionSource").value = transaction.source || "cash";
+        fillSourceSelect("transactionSource", sourceValue(transaction.source, transaction.bankId));
 
         // =====================================
         // LOAD LOẠI KHOẢN THU
@@ -8118,7 +8335,7 @@
 
         document.getElementById("transactionNote").value = "";
 
-        document.getElementById("transactionSource").value = "cash";
+        fillSourceSelect("transactionSource", "cash");
 
         document.getElementById("transactionIncomeKind").value = "normal";
 
@@ -9504,6 +9721,7 @@
             paidAmount: Number(existingData.paidAmount || 0),
             paidCash: Number(existingData.paidCash || 0),
             paidBank: Number(existingData.paidBank || 0),
+            paidByBank: existingData.paidByBank || {},
 
             createdAt: existingSnapshot.exists() ? existingData.createdAt || serverTimestamp() : serverTimestamp(),
           });
@@ -9587,6 +9805,10 @@
     <span style="color:var(--muted)">🏦 Ngân hàng</span>
     <strong>${roomRentMoney(paidBank)}</strong>
   </div>
+  ${Object.entries(bill.paidByBank || {})
+    .filter(([, amount]) => amount > 0)
+    .map(([id, amount]) => `<div style="display:flex;justify-content:space-between;gap:10px;font-size:12px;padding-left:22px"><span style="color:var(--muted)">${escapeHtml(bankName(id) || "Ngân hàng")}</span><span>${roomRentMoney(amount)}</span></div>`)
+    .join("")}
 
   ${
     unclassified > 0
@@ -9942,6 +10164,15 @@
         return digits ? Number(digits).toLocaleString("vi-VN") : "";
       }
 
+      // Số đã nhận của đúng nguồn đang chọn trong ô "Nguồn tiền nhận"
+      function roomSlotAmount(value) {
+        const { paidCash, paidBank, paidByBank } = roomPaymentModalData;
+        const { source, bankId } = parseSourceValue(value);
+        if (source === "cash") return paidCash;
+        if (bankId) return Number(paidByBank[bankId] || 0);
+        return Math.max(0, paidBank - Object.values(paidByBank).reduce((sum, amount) => sum + Number(amount || 0), 0));
+      }
+
       function updateRoomPaymentPreview() {
         const input = document.getElementById("roomPaymentAmount");
 
@@ -9956,7 +10187,7 @@
         if (mode === "edit") {
           const source = document.getElementById("roomPaymentSource")?.value || "cash";
 
-          nextPaidAmount = unclassified + (source === "cash" ? amount + paidBank : paidCash + amount);
+          nextPaidAmount = paidAmount - roomSlotAmount(source) + amount;
         } else {
           nextPaidAmount = paidAmount + amount;
         }
@@ -9982,7 +10213,7 @@
         if (roomPaymentModalData.mode === "edit") {
           const source = this.value;
 
-          const amount = source === "cash" ? roomPaymentModalData.paidCash : roomPaymentModalData.paidBank;
+          const amount = roomSlotAmount(source);
 
           document.getElementById("roomPaymentAmount").value = formatRoomPaymentInput(amount);
         }
@@ -10041,6 +10272,7 @@
           paidAmount,
           paidCash,
           paidBank,
+          paidByBank: { ...(bill.paidByBank || {}) },
           unclassified,
           mode: paymentMode,
           accountId: currentAccountId,
@@ -10061,7 +10293,7 @@
 
         const sourceSelect = document.getElementById("roomPaymentSource");
 
-        sourceSelect.value = "cash";
+        fillSourceSelect("roomPaymentSource", "cash");
 
         const input = document.getElementById("roomPaymentAmount");
 
@@ -10095,7 +10327,8 @@
 
         const amount = Number(input.value.replace(/\D/g, "") || 0);
 
-        const source = document.getElementById("roomPaymentSource")?.value || "cash";
+        const selected = document.getElementById("roomPaymentSource")?.value || "cash";
+        const { source, bankId } = parseSourceValue(selected);
 
         if (!Number.isSafeInteger(amount) || amount <= 0) {
           await window.showAppDialog({
@@ -10109,21 +10342,17 @@
 
         let nextCash = data.paidCash;
         let nextBank = data.paidBank;
+        const nextByBank = { ...data.paidByBank };
 
-        if (data.mode === "edit") {
-          // Chỉnh sửa số tiền của riêng nguồn đang chọn
-          if (source === "cash") {
-            nextCash = amount;
-          } else {
-            nextBank = amount;
-          }
+        // "edit": thay số tiền của nguồn đang chọn; còn lại: cộng thêm
+        const before = roomSlotAmount(selected);
+        const after = data.mode === "edit" ? amount : before + amount;
+
+        if (source === "cash") {
+          nextCash = after;
         } else {
-          // Ghi nhận khoản thu mới theo nguồn tiền
-          if (source === "cash") {
-            nextCash += amount;
-          } else {
-            nextBank += amount;
-          }
+          nextBank += after - before;
+          if (bankId) nextByBank[bankId] = after;
         }
 
         const nextPaidAmount = data.unclassified + nextCash + nextBank;
@@ -10148,6 +10377,7 @@
         await saveRoomRentPayment(data.room, data.bill, data.month, nextPaidAmount, data.accountId, {
           paidCash: nextCash,
           paidBank: nextBank,
+          paidByBank: nextByBank,
         });
       };
 
@@ -10165,11 +10395,13 @@
 
           const paidCash = Number(paymentBreakdown.paidCash || 0);
           const paidBank = Number(paymentBreakdown.paidBank || 0);
+          const paidByBank = paymentBreakdown.paidByBank || bill.paidByBank || {};
 
           await updateDoc(billRef, {
             paidAmount: nextPaidAmount,
             paidCash,
             paidBank,
+            paidByBank,
             updatedAt: serverTimestamp(),
           });
 
@@ -10180,6 +10412,7 @@
                   paidAmount: nextPaidAmount,
                   paidCash,
                   paidBank,
+                  paidByBank,
                 }
               : item,
           );
@@ -10788,6 +11021,7 @@ rentIncomeBankValue: rentNetBank,
         renderCategoryList();
         renderSourceList();
         renderRecentTransactions();
+        renderBankBalances();
       }
       function renderFundSplitCards(data) {
         const rentCard = document.getElementById("rentIncomeValue")?.closest(".kpi");
@@ -11063,7 +11297,7 @@ rentIncomeBankValue: rentNetBank,
         if (isTransfer) {
           title = item.note || "Chuyển tiền";
 
-          meta = `${formatDate(item.date)} · ` + `${getSourceLabel(item.fromSource)} → ${getSourceLabel(item.toSource)}`;
+          meta = `${formatDate(item.date)} · ` + `${escapeHtml(getSourceLabel(item.fromSource, item.fromBankId))} → ${escapeHtml(getSourceLabel(item.toSource, item.toBankId))}`;
 
           sign = "↔ ";
           amountClass = "";
@@ -11075,7 +11309,7 @@ rentIncomeBankValue: rentNetBank,
         else if (isIncome) {
           title = item.incomeKind === "rent" ? "🏠 Tiền trọ" : item.note || "Thu nhập";
 
-          meta = `${formatDate(item.date)}` + (item.incomeKind === "rent" ? " · 🏠 Tiền trọ" : "") + ` · ${getSourceLabel(item.source)}`;
+          meta = `${formatDate(item.date)}` + (item.incomeKind === "rent" ? " · 🏠 Tiền trọ" : "") + ` · ${escapeHtml(getSourceLabel(item.source, item.bankId))}`;
 
           sign = "+";
           amountClass = "income";
@@ -11087,7 +11321,7 @@ rentIncomeBankValue: rentNetBank,
         else {
           title = item.note || item.category || "Chi tiêu";
 
-          meta = `${formatDate(item.date)}` + (item.category ? " · " + escapeHtml(item.category) : "") + ` · ${getSourceLabel(item.source)}`;
+          meta = `${formatDate(item.date)}` + (item.category ? " · " + escapeHtml(item.category) : "") + ` · ${escapeHtml(getSourceLabel(item.source, item.bankId))}`;
 
           sign = "-";
           amountClass = "expense";
@@ -11137,11 +11371,13 @@ rentIncomeBankValue: rentNetBank,
             if (to && String(item.date || "") > to) return false;
             if (type !== "all" && item.type !== type) return false;
             if (category !== "all" && item.category !== category) return false;
-            if (source !== "all" && (item.source || "cash") !== source) {
-              return false;
+            if (source !== "all") {
+              const wanted = parseSourceValue(source);
+              const sides = item.type === "transfer" ? [[item.fromSource, item.fromBankId], [item.toSource, item.toBankId]] : [[item.source || "cash", item.bankId]];
+              if (!sides.some(([from, id]) => from === wanted.source && (!wanted.bankId || id === wanted.bankId))) return false;
             }
             if (search) {
-              const haystack = [item.note, item.category, item.date, item.type === "income" && item.incomeKind === "rent" ? "tiền trọ thu tiền trọ rent" : "", item.type === "transfer" ? "chuyển tiền transfer" : "", getSourceLabel(item.source), getSourceLabel(item.fromSource), getSourceLabel(item.toSource)].filter(Boolean).join(" ").toLowerCase();
+              const haystack = [item.note, item.category, item.date, item.type === "income" && item.incomeKind === "rent" ? "tiền trọ thu tiền trọ rent" : "", item.type === "transfer" ? "chuyển tiền transfer" : "", getSourceLabel(item.source, item.bankId), getSourceLabel(item.fromSource, item.fromBankId), getSourceLabel(item.toSource, item.toBankId)].filter(Boolean).join(" ").toLowerCase();
 
               if (!haystack.includes(search)) return false;
             }
@@ -11210,7 +11446,7 @@ rentIncomeBankValue: rentNetBank,
 
 <td>
   <span class="category-badge">
-    ${item.type === "transfer" ? `${getSourceLabel(item.fromSource)} → ${getSourceLabel(item.toSource)}` : getSourceLabel(item.source)}
+    ${escapeHtml(item.type === "transfer" ? `${getSourceLabel(item.fromSource, item.fromBankId)} → ${getSourceLabel(item.toSource, item.toBankId)}` : getSourceLabel(item.source, item.bankId))}
   </span>
 </td>
 
@@ -11372,8 +11608,8 @@ rentIncomeBankValue: rentNetBank,
         return number;
       }
 
-      function getSourceLabel(source) {
-        return source === "bank" ? "🏦 Ngân hàng" : "💵 Tiền mặt";
+      function getSourceLabel(source, bankId) {
+        return source === "bank" ? "🏦 " + (bankName(bankId) || "Ngân hàng") : "💵 Tiền mặt";
       }
 
       function escapeHtml(value) {
@@ -11484,6 +11720,13 @@ rentIncomeBankValue: rentNetBank,
         // Tính tiền phòng
         else if (visible(document.getElementById("roomRentBillSection"))) {
           saveButton = document.getElementById("saveRoomBillBtn");
+        }
+
+        // Thêm danh mục
+        else if (target?.id === "newBankName") {
+          event.preventDefault();
+          window.addBank();
+          return;
         }
 
         // Thêm danh mục
