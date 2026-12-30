@@ -2524,6 +2524,56 @@
           white-space: normal;
         }
       }
+      /* Hiển thị theo Account */
+      .feature-off { display: none !important; }
+      .dashboard-grid:has(> .feature-off) { grid-template-columns: minmax(0, 1fr); }
+      .admin-section {
+        margin-top: 12px;
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+      .admin-section > summary { cursor: pointer; font-weight: 700; }
+      .admin-section[open] > summary { margin-bottom: 12px; }
+      .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 0 20px;
+      }
+      .feature-toggle {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+      }
+      .feature-toggle small { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
+      .feature-toggle input {
+        appearance: none;
+        flex: 0 0 40px;
+        height: 22px;
+        border-radius: 999px;
+        background: var(--border);
+        position: relative;
+        cursor: pointer;
+      }
+      .feature-toggle input::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+        transition: left 0.15s;
+      }
+      .feature-toggle input:checked { background: #3b6fe0; }
+      .feature-toggle input:checked::after { left: 21px; }
+      .feature-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+
       /* Giao dịch của user */
       .trash-filters {
         display: grid;
@@ -2616,9 +2666,9 @@
 
         <nav class="nav">
           <button class="nav-btn active" data-page="dashboard" onclick="switchPage('dashboard')">📊 Dashboard</button>
-          <button class="nav-btn" data-page="transactions" onclick="switchPage('transactions')">💳 Transactions</button>
-          <button class="nav-btn" data-page="roomRent" onclick="switchPage('roomRent')">🏠 Quản lý tiền phòng</button>
-          <button class="nav-btn" id="adminNotificationBtn" data-page="notifications" onclick="switchPage('notifications')" style="display: none; position: relative">🔔 Thông báo <span id="adminNotificationBadge" style="display: none; position: absolute; top: 4px; right: 8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #ef4444; color: white; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center">0</span></button>
+          <button class="nav-btn" data-page="transactions" data-feature="transactions" onclick="switchPage('transactions')">💳 Transactions</button>
+          <button class="nav-btn" data-page="roomRent" data-feature="roomRent" onclick="switchPage('roomRent')">🏠 Quản lý tiền phòng</button>
+          <button class="nav-btn" id="adminNotificationBtn" data-page="notifications" data-feature="notifications" onclick="switchPage('notifications')" style="display: none; position: relative">🔔 Thông báo <span id="adminNotificationBadge" style="display: none; position: absolute; top: 4px; right: 8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #ef4444; color: white; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center">0</span></button>
           <button class="nav-btn" data-page="settings" onclick="switchPage('settings')">⚙️ Settings</button>
         </nav>
 
@@ -2641,15 +2691,15 @@
               <div class="page-subtitle">Tổng quan thu chi của bạn</div>
             </div>
             <div style="display: flex; gap: 10px; flex-wrap: wrap">
-              <button class="secondary-btn" type="button" onclick="openTransferModal()">↔ Chuyển tiền</button>
+              <button data-feature="transfer" class="secondary-btn" type="button" onclick="openTransferModal()">↔ Chuyển tiền</button>
 
-              <button class="primary-btn" type="button" onclick="openAddModal()">+ Giao dịch</button>
+              <button data-feature="addTransaction" class="primary-btn" type="button" onclick="openAddModal()">+ Giao dịch</button>
             </div>
           </div>
 
           <div class="kpi-grid">
             <!-- SỐ DƯ -->
-            <div class="card kpi">
+            <div data-feature="kpiBalance" class="card kpi">
               <div class="kpi-label">Số dư</div>
 
               <div id="balanceTotalValue" class="kpi-total-value balance-positive">0 ₫</div>
@@ -2670,7 +2720,7 @@
             </div>
 
             <!-- TỔNG THU -->
-            <div class="card kpi">
+            <div data-feature="kpiIncome" class="card kpi">
               <div class="kpi-label">Tổng thu</div>
 
               <div id="incomeTotalValue" class="kpi-total-value income">0 ₫</div>
@@ -2690,7 +2740,7 @@
               </div>
             </div>
             <!-- THU TIỀN TRỌ -->
-            <div class="card kpi">
+            <div data-feature="kpiRent" class="card kpi">
               <div class="kpi-label">🏠 Tiền trọ</div>
 
               <div id="rentIncomeValue" class="kpi-total-value income">0 ₫</div>
@@ -2710,7 +2760,7 @@
               </div>
             </div>
             <!-- TỔNG CHI -->
-            <div class="card kpi">
+            <div data-feature="kpiExpense" class="card kpi">
               <div class="kpi-label">Tổng chi</div>
 
               <div id="expenseTotalValue" class="kpi-total-value expense">0 ₫</div>
@@ -2731,7 +2781,7 @@
             </div>
 
             <!-- CHI THÁNG NÀY -->
-            <div class="card kpi">
+            <div data-feature="kpiMonth" class="card kpi">
               <div class="kpi-label">Chi tháng này</div>
 
               <div id="monthExpenseTotalValue" class="kpi-total-value expense">0 ₫</div>
@@ -2752,7 +2802,7 @@
             </div>
           </div>
           <!-- SHARED DATE FILTER -->
-          <div class="card filters" style="margin-bottom: 20px">
+          <div data-feature="dateFilter" class="card filters" style="margin-bottom: 20px">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap">
               <div>
                 <div class="panel-title">📅 Khoảng thời gian</div>
@@ -2773,7 +2823,7 @@
             </div>
           </div>
           <div class="dashboard-grid">
-            <div class="card panel">
+            <div data-feature="chart" class="card panel">
               <div class="panel-header">
                 <div>
                   <div class="panel-title">Thu / Chi 7 ngày</div>
@@ -2785,7 +2835,7 @@
               </div>
             </div>
 
-            <div class="card panel">
+            <div data-feature="categoryChart" class="card panel">
               <div class="panel-header">
                 <div>
                   <div class="panel-title">Chi theo nhóm</div>
@@ -2805,7 +2855,7 @@
             </div>
           </div>
 
-          <div class="card panel">
+          <div data-feature="recent" class="card panel">
             <div class="panel-header">
               <div>
                 <div class="panel-title">Giao dịch gần đây</div>
@@ -2824,9 +2874,9 @@
               <div class="page-subtitle">Xem và quản lý các giao dịch</div>
             </div>
             <div style="display: flex; gap: 10px; flex-wrap: wrap">
-              <button class="secondary-btn" type="button" onclick="openTransferModal()">↔ Chuyển tiền</button>
+              <button data-feature="transfer" class="secondary-btn" type="button" onclick="openTransferModal()">↔ Chuyển tiền</button>
 
-              <button class="primary-btn" type="button" onclick="openAddModal()">+ Giao dịch</button>
+              <button data-feature="addTransaction" class="primary-btn" type="button" onclick="openAddModal()">+ Giao dịch</button>
             </div>
           </div>
 
@@ -3359,6 +3409,8 @@
 
               <div class="settings-description">Chỉ Admin mới có thể thay đổi role và đặt lại mật khẩu App Lock của các Account.</div>
 
+              <details class="admin-section" open>
+                <summary>👥 Danh sách Account</summary>
               <div style="margin: 12px 0">
                 <button id="createAccountBtn" class="primary-btn" type="button" style="width: 100%" onclick="showCreateAccountForm()">＋ Create Account</button>
               </div>
@@ -3391,9 +3443,26 @@
               <div id="adminAccountMessage" class="settings-description" role="status" style="white-space: pre-wrap; margin-top: 10px"></div>
 
               <div id="adminAccountList"></div>
+              </details>
 
-              <div style="margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border)">
-                <div class="panel-title">💾 Sao lưu &amp; Khôi phục</div>
+              <details class="admin-section">
+                <summary>🎛️ Hiển thị theo Account</summary>
+                <div class="settings-description">Bật/tắt từng khu vực cho riêng mỗi Account. Đây chỉ là ẩn trên giao diện, không phải phân quyền bảo mật.</div>
+                <div class="field" style="margin-top: 12px"><label for="featureAccount">Account</label><select id="featureAccount" onchange="changeFeatureAccount()"></select></div>
+                <div class="feature-actions">
+                  <button class="secondary-btn" type="button" onclick="presetFeatures('all')">Đầy đủ</button>
+                  <button class="secondary-btn" type="button" onclick="presetFeatures('basic')">Chỉ thu chi</button>
+                </div>
+                <div id="featureList" class="feature-grid"></div>
+                <div class="feature-actions">
+                  <button class="primary-btn" type="button" onclick="saveFeatures()">💾 Lưu</button>
+                  <button class="secondary-btn" type="button" onclick="saveFeatures(true)">Áp dụng cho tất cả user</button>
+                </div>
+                <div id="featureMessage" class="settings-description" role="status"></div>
+              </details>
+
+              <details class="admin-section" data-feature="backup">
+                <summary>💾 Sao lưu &amp; Khôi phục</summary>
                 <div class="settings-description">Tải dữ liệu của một Account về máy, hoặc khôi phục lại từ file đã sao lưu. File chứa toàn bộ số liệu thu chi, hãy cất ở nơi riêng tư.</div>
 
                 <div class="field" style="margin-top: 12px">
@@ -3408,10 +3477,10 @@
                 </div>
 
                 <div id="backupMessage" class="settings-description" role="status" style="margin-top: 10px"></div>
-              </div>
+              </details>
 
-              <div style="margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border)">
-                <div class="panel-title">🗂️ Giao dịch của user</div>
+              <details class="admin-section" data-feature="trash">
+                <summary>🗂️ Giao dịch của user</summary>
                 <div class="settings-description">Giao dịch bị xóa sẽ nằm trong Thùng rác cho đến khi Admin xóa vĩnh viễn.</div>
 
                 <div class="trash-filters">
@@ -3439,7 +3508,8 @@
                     <button id="trashDeleteBtn" class="secondary-btn" type="button" style="color: #ef4444" onclick="runTrashAction('delete')"></button>
                   </div>
                 </div>
-              </div>
+              </details>
+
             </div>
 
             <div class="card settings-card">
@@ -3455,7 +3525,7 @@
 
               <button class="secondary-btn" onclick="lockApp(true)">🔒 Khóa ngay</button>
             </div>
-            <div class="card settings-card">
+            <div data-feature="categories" class="card settings-card">
               <div class="panel-title">Categories</div>
 
               <div class="settings-description">
@@ -3473,7 +3543,7 @@
 
               <div id="categorySettingsMessage" class="settings-description" role="status"></div>
             </div>
-            <div class="card settings-card">
+            <div data-feature="password" class="card settings-card">
               <div class="panel-title">🔑 Đổi mật khẩu App Lock</div>
               <div class="settings-description">Nhập mật khẩu hiện tại, sau đó nhập và xác nhận mật khẩu mới.</div>
 
@@ -3567,7 +3637,7 @@
             </select>
           </div>
 
-          <div id="incomeKindField" class="field">
+          <div data-feature="rentOption" id="incomeKindField" class="field">
             <label for="transactionIncomeKind">Loại khoản thu</label>
             <select id="transactionIncomeKind">
               <option value="normal">💰 Tiền riêng</option>
@@ -3579,7 +3649,7 @@
             <label for="transactionCategory">Category</label>
             <select id="transactionCategory"></select>
           </div>
-          <div class="field" id="expenseFundField" style="display: none">
+          <div data-feature="rentOption" class="field" id="expenseFundField" style="display: none">
             <label for="transactionFund">Phân loại khoản chi</label>
             <select id="transactionFund">
               <option value="personal">👤 Chi cá nhân</option>
@@ -3655,7 +3725,7 @@
       </div>
     </div>
 
-    <div class="field" id="transferFundField">
+    <div data-feature="rentOption" class="field" id="transferFundField">
       <label for="transferFund">Quỹ tiền chuyển</label>
       <select id="transferFund">
         <option value="personal">👤 Tiền cá nhân</option>
@@ -3797,7 +3867,7 @@
 
       import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, getDoc, getDocs, getDocsFromServer, setDoc, onSnapshot, serverTimestamp, Timestamp, writeBatch, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
-       const firebaseConfig = {
+      const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -4629,6 +4699,7 @@
 ===================================== */
 
       function updateCurrentAccountButton() {
+        applyFeatureVisibility();
         const button = document.getElementById("currentAccountBtn");
 
         if (!button) return;
@@ -5228,6 +5299,121 @@
         clearTrashTool();
       };
 
+      /* =====================================
+   HIỂN THỊ THEO ACCOUNT
+===================================== */
+
+      // [key, tên hiển thị, vị trí, chỉ dành cho Admin]
+      const FEATURES = [
+        ["transactions", "Menu Transactions", "Menu bên trái → Transactions"],
+        ["roomRent", "Menu Quản lý tiền phòng", "Menu bên trái → Quản lý tiền phòng"],
+        ["notifications", "Menu Thông báo", "Menu bên trái → Thông báo", true],
+        ["rentOption", "Lựa chọn Tiền trọ", "Form + Giao dịch (Loại khoản thu / chi) và form Chuyển tiền (Quỹ)"],
+        ["transfer", "Nút ↔ Chuyển tiền", "Góc trên trang Dashboard và Transactions"],
+        ["addTransaction", "Nút + Giao dịch", "Góc trên trang Dashboard và Transactions"],
+        ["kpiBalance", "Thẻ Số dư", "Dashboard → hàng thẻ tổng quan đầu trang"],
+        ["kpiIncome", "Thẻ Tổng thu", "Dashboard → hàng thẻ tổng quan đầu trang"],
+        ["kpiRent", "Thẻ Tiền trọ", "Dashboard → hàng thẻ tổng quan đầu trang"],
+        ["kpiExpense", "Thẻ Tổng chi", "Dashboard → hàng thẻ tổng quan đầu trang"],
+        ["kpiMonth", "Thẻ Chi tháng này", "Dashboard → hàng thẻ tổng quan đầu trang"],
+        ["dateFilter", "Khoảng thời gian (Dashboard)", "Dashboard → khung Từ ngày / Đến ngày"],
+        ["chart", "Biểu đồ Thu / Chi 7 ngày", "Dashboard → biểu đồ cột"],
+        ["categoryChart", "Chi theo nhóm và nguồn tiền", "Dashboard → khung bên cạnh biểu đồ"],
+        ["recent", "Giao dịch gần đây", "Dashboard → danh sách cuối trang"],
+        ["categories", "Settings: Categories", "Settings → khung Categories"],
+        ["password", "Settings: Đổi mật khẩu", "Settings → khung Đổi mật khẩu App Lock"],
+        ["backup", "Admin: Sao lưu & Khôi phục", "Settings → Quản lý Account → mục Sao lưu", true],
+        ["trash", "Admin: Giao dịch của user", "Settings → Quản lý Account → mục Giao dịch của user", true],
+      ];
+
+      function applyFeatureVisibility() {
+        const features = accounts.find((account) => account.id === currentAccountId)?.features || {};
+
+        document.querySelectorAll("[data-feature]").forEach((element) => {
+          element.classList.toggle("feature-off", features[element.dataset.feature] === false);
+        });
+
+        // Đang đứng ở trang vừa bị ẩn thì về Dashboard
+        const page = document.querySelector(".page.active")?.id.replace("Page", "");
+        if (page && features[page] === false) window.switchPage("dashboard");
+      }
+
+      function renderFeatureToggles() {
+        const select = document.getElementById("featureAccount");
+        const account = accounts.find((item) => item.id === select.value);
+
+        document.getElementById("featureList").innerHTML = FEATURES.filter(([, , , adminOnly]) => !adminOnly || account?.role === "admin")
+          .map(([key, label, where]) => `<label class="feature-toggle"><span>${escapeHtml(label)}<small>${escapeHtml(where)}</small></span><input type="checkbox" role="switch" data-toggle-key="${key}" ${account?.features?.[key] === false ? "" : "checked"} /></label>`)
+          .join("");
+      }
+
+      function renderFeatureAccountOptions() {
+        const select = document.getElementById("featureAccount");
+        const selected = select.value || currentAccountId;
+
+        select.innerHTML = accounts.map((account) => `<option value="${escapeHtml(account.id)}">${escapeHtml(account.name || "Unnamed Account")}${account.role === "admin" ? " (Admin)" : ""}</option>`).join("");
+        if (accounts.some((account) => account.id === selected)) select.value = selected;
+
+        renderFeatureToggles();
+      }
+
+      window.changeFeatureAccount = function () {
+        document.getElementById("featureMessage").textContent = "";
+        renderFeatureToggles();
+      };
+
+      // Chỉ đổi các ô tick, bấm Lưu mới áp dụng.
+      window.presetFeatures = function (preset) {
+        document.querySelectorAll("[data-toggle-key]").forEach((box) => {
+          box.checked = preset === "all" || !["roomRent", "kpiRent", "rentOption"].includes(box.dataset.toggleKey);
+        });
+        document.getElementById("featureMessage").textContent = "Bấm Lưu để áp dụng.";
+      };
+
+      window.saveFeatures = async function (allUsers = false) {
+        if (!canUseBackup()) return;
+
+        const message = document.getElementById("featureMessage");
+        const selected = accounts.find((item) => item.id === document.getElementById("featureAccount").value);
+        const targets = allUsers ? accounts.filter((item) => item.role !== "admin") : [selected].filter(Boolean);
+        if (!targets.length) return;
+
+        const chosen = {};
+        document.querySelectorAll("[data-toggle-key]").forEach((box) => {
+          chosen[box.dataset.toggleKey] = box.checked;
+        });
+
+        if (allUsers) {
+          const confirmed = await window.showAppDialog({
+            title: "Áp dụng cho tất cả user?",
+            message: "Cách hiển thị đang chọn sẽ được lưu cho " + targets.length + " Account user.",
+            type: "warning",
+            confirm: true,
+            confirmText: "Áp dụng",
+            cancelText: "Hủy",
+          });
+
+          if (!confirmed || !canUseBackup()) return;
+        }
+
+        try {
+          const batch = writeBatch(db);
+
+          // Giữ lại các mục không có trên form (vd: mục riêng của Admin)
+          const updates = targets.map((account) => [account, { ...account.features, ...chosen }]);
+          updates.forEach(([account, features]) => batch.update(doc(db, "accounts", account.id), { features, updatedAt: serverTimestamp() }));
+
+          await batch.commit();
+
+          updates.forEach(([account, features]) => (account.features = features));
+          applyFeatureVisibility();
+          message.textContent = "Đã lưu cho " + (allUsers ? targets.length + " Account user." : targets[0].name + ".");
+        } catch (error) {
+          console.error("Save features error:", error);
+          message.textContent = "Không thể lưu. " + (error.message || "");
+        }
+      };
+
       async function renderAdminAccountSettings() {
         const card = document.getElementById("adminAccountSettingsCard");
         const list = document.getElementById("adminAccountList");
@@ -5265,6 +5451,7 @@
 
           message.textContent = "";
           renderBackupAccountOptions();
+          renderFeatureAccountOptions();
 
           const formatAccountDate = (timestamp) => {
             if (!timestamp?.toDate) return "-";
@@ -5777,6 +5964,7 @@
       };
 
       function updateSettingsAccountName() {
+        applyFeatureVisibility();
         const element = document.getElementById("settingsAccountName");
 
         if (element) {
@@ -6479,6 +6667,8 @@
           });
 
           // Refresh Admin Account Management after successful unlock
+          await loadAccounts();
+          applyFeatureVisibility();
           void renderAdminAccountSettings();
 
           lockExpiry = Date.now() + LOCK_DURATION_MS;
