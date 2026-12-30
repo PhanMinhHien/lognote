@@ -4842,8 +4842,8 @@
                       <option value="trash">Thùng rác</option>
                     </select>
                   </div>
-                  <div class="field room-filter"><label for="roomFrom">Từ tháng</label><input id="roomFrom" type="month" autocomplete="off" oninput="filterTrashTool()" /></div>
-<div class="field room-filter"><label for="roomTo">Đến tháng</label><input id="roomTo" type="month" autocomplete="off" oninput="filterTrashTool()" /></div>
+                  <div class="field room-filter"><label for="roomFrom">Từ tháng</label><select id="roomFrom" onchange="filterTrashTool()"></select></div>
+<div class="field room-filter"><label for="roomTo">Đến tháng</label><select id="roomTo" onchange="filterTrashTool()"></select></div>
 <div class="field room-filter"><label for="roomKind">Loại</label><select id="roomKind" onchange="filterTrashTool()"><option value="all">Tất cả</option><option value="room">Phòng</option><option value="kiot">Kiot</option></select></div>
 <div class="field room-filter"><label for="roomName">Phòng</label><select id="roomName" onchange="filterTrashTool()"><option value="all">Tất cả</option></select></div>
 <div class="field room-filter"><label for="roomStatus">Thanh toán</label><select id="roomStatus" onchange="filterTrashTool()"><option value="all">Tất cả</option><option value="unpaid">Chưa thu</option><option value="partial">Thu một phần</option><option value="paid">Đã thu đủ</option></select></div>
@@ -5709,8 +5709,7 @@
         deleteField,
       } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
-
-       const firebaseConfig = {
+      const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -5718,6 +5717,7 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
+
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -8091,7 +8091,31 @@
           )
           .join("");
 
+      const monthLabel = (month) => month.split("-").reverse().join("/");
+
+      // Danh sách tháng có hóa đơn, kèm tháng hiện tại và tháng đang chọn
+      function fillRoomMonths() {
+        ["roomFrom", "roomTo"].forEach((id) => {
+          const select = trashEl(id);
+          const current = select.value;
+          const months = new Set(
+            trashToolItems.map(({ data }) => data.month).filter(Boolean),
+          );
+          months.add(roomRentCurrentMonth());
+          if (current) months.add(current);
+          select.innerHTML = bulkOptionsHtml(
+            [...months]
+              .sort()
+              .reverse()
+              .map((month) => [month, monthLabel(month)]),
+            current,
+          );
+          select.value = current;
+        });
+      }
+
       function fillBulkFilters() {
+        if (trashToolLoaded.view === "rooms") fillRoomMonths();
         const fill = (id, options) => {
           const select = trashEl(id);
           const current = select.value;
@@ -8148,6 +8172,7 @@
         const value = bulkValue(data, col);
         if (col === "type") return getTrashTypeLabel(value);
         if (col === "total") return formatMoneyInput(value);
+        if (col === "month") return escapeHtml(monthLabel(value));
         return escapeHtml(value);
       }
 
