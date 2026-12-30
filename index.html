@@ -851,7 +851,7 @@
           grid-template-columns: 1fr !important;
         }
         .dashboard-grid {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
         }
 
         .filter-grid {
@@ -1574,9 +1574,23 @@
 
       .rr-chevron {
         flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        font-size: 0; /* ẩn ký tự ⌄ vì nó lệch xuống đáy dòng */
         color: var(--muted);
-        font-size: 20px;
         transition: transform 0.2s ease;
+      }
+
+      .rr-chevron::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        transform: translateY(-2px) rotate(45deg);
       }
 
       .rr-accordion[open] > .rr-accordion-summary {
@@ -2671,6 +2685,142 @@
       .noti-delete:hover,
       .noti-delete:focus-visible { opacity: 1; background: var(--expense-bg); }
 
+          /* =====================================
+         MOBILE (<= 760px): menu hamburger + gọn nội dung
+      ===================================== */
+      .m-bar, .m-backdrop, .m-quick, .m-more, .m-filter-btn { display: none; }
+
+      @media (max-width: 760px) {
+        .m-bar { display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 30; padding: 8px 14px; background: var(--card, var(--bg)); border-bottom: 1px solid var(--border); }
+        .m-bar-title { flex: 1; font-weight: 800; font-size: 17px; }
+        .m-bar button { position: relative; width: 42px; height: 42px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--text); font-size: 22px; line-height: 1; }
+        .m-bar .m-add { background: var(--primary); border-color: var(--primary); color: var(--bg); }
+        .m-bar.has-unread .m-menu::after { content: ""; position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: #ef4444; }
+
+        .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: min(280px, 82vw); height: auto; z-index: 50; overflow-y: auto; padding: 16px 12px; transform: translateX(-100%); visibility: hidden; transition: transform .22s, visibility .22s; }
+        body.m-nav-open { overflow: hidden; }
+        body.m-nav-open .sidebar { transform: none; visibility: visible; }
+        body.m-nav-open .m-backdrop { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.5); }
+        .sidebar .nav { flex-direction: column; }
+        .sidebar .nav-btn { flex: none; width: 100%; text-align: left; }
+        .sidebar-bottom { margin-top: auto; }
+
+        .main { padding: 14px; }
+        .page-subtitle { display: none; }
+        #dashboardPage .topbar { display: none; }
+        #transactionsPage .topbar [data-feature="addTransaction"] { display: none; }
+
+        /* KPI: số dư full, 4 thẻ còn lại 2x2 */
+        .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .kpi-grid > [data-feature="kpiBalance"] { grid-column: 1 / -1; order: -2; }
+        .m-quick { display: flex; gap: 8px; grid-column: 1 / -1; order: -1; }
+        .m-quick button { flex: 1; min-width: 0; padding: 10px 4px; font-size: 13px; }
+        .kpi-grid > .kpi:not([data-feature="kpiBalance"]) { padding: 12px; min-width: 0; cursor: pointer; }
+        .kpi-grid > .kpi:not([data-feature="kpiBalance"]) .kpi-total-value { font-size: 17px; overflow-wrap: anywhere; }
+        .kpi-grid > .kpi:not([data-feature="kpiBalance"]):not(.m-open) :is(.kpi-split, .kpi-divider) { display: none; }
+        .kpi-grid > .kpi.m-open:not([data-feature="kpiBalance"]) { grid-column: 1 / -1; }
+
+        /* Khoảng thời gian, nguồn tiền: bấm mới mở */
+        .m-toggle { cursor: pointer; }
+        .m-toggle::after { content: " ▾"; color: var(--muted); }
+        .m-open > .m-toggle::after, .m-open > div > div > .m-toggle::after { content: " ▴"; }
+        [data-feature="dateFilter"]:not(.m-open) .filter-grid { display: none; }
+        [data-feature="dateFilter"] > div:first-child { margin-bottom: 0 !important; }
+        [data-feature="dateFilter"].m-open > div:first-child { margin-bottom: 12px !important; }
+        .m-source:not(.m-open) > :not(.m-toggle) { display: none; }
+
+        .dashboard-grid > * { min-width: 0; }
+        .chart-container { height: 200px; min-width: 0; overflow: hidden; }
+        .chart-container canvas { max-width: 100%; }
+        #categoryList { display: flex; flex-direction: column; }
+        #categoryList .m-extra { display: none; }
+        #categoryList.m-all .m-extra { display: flex; }
+        .m-more:not([hidden]) { display: block; width: 100%; margin-top: 10px; }
+        #recentTransactions > .transaction-item:nth-child(n+6) { display: none; }
+
+        /* Transactions: tìm kiếm + nút Lọc */
+        #transactionsPage .filters .filter-grid { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+        #transactionsPage .filters .field { grid-column: 1 / -1; }
+        #transactionsPage .filters .field.m-search { grid-column: 1; grid-row: 1; }
+        #transactionsPage .filters .m-filter-btn { display: block; grid-column: 2; grid-row: 1; }
+        #transactionsPage .filters:not(.m-open) .field:not(.m-search) { display: none; }
+
+        /* Bảng -> thẻ */
+        .m-cards { overflow: visible !important; }
+        .m-cards table, .m-cards tbody, .m-cards tfoot { display: block; width: 100%; min-width: 0 !important; }
+        .m-cards thead { display: none; }
+        .m-cards th, .m-cards td { min-width: 0; border: 0; }
+        .m-cards tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 12px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 12px; }
+        .m-cards td, .m-cards tfoot th { display: block; padding: 0 !important; text-align: left !important; }
+        .m-cards td[colspan] { grid-column: 1 / -1; }
+
+        .m-tx tr > td:nth-child(2):not([colspan]) { display: none; }
+        .m-tx td:nth-child(5) { grid-column: 1; grid-row: 1; font-weight: 700; overflow-wrap: anywhere; }
+        .m-tx td:nth-child(6) { grid-column: 2; grid-row: 1; text-align: right !important; }
+        .m-tx td:nth-child(1):not([colspan]) { grid-column: 1; grid-row: 2; color: var(--muted); font-size: 12px; }
+        .m-tx td:nth-child(3) { grid-column: 1; grid-row: 3; }
+        .m-tx td:nth-child(4) { grid-column: 2; grid-row: 2; text-align: right !important; }
+        .m-tx td:nth-child(7) { grid-column: 2; grid-row: 3; }
+
+        /* Thống kê phòng: phòng + tổng + thanh toán; chạm để xem điện nước */
+        .m-sum tbody tr { cursor: pointer; }
+        .m-sum td:nth-child(1):not([colspan]) { grid-column: 1; grid-row: 1; }
+        .m-sum td:nth-child(6) { grid-column: 2; grid-row: 1; text-align: right !important; }
+        .m-sum td:nth-child(7) { grid-column: 1 / -1; grid-row: 2; }
+        .m-sum tbody tr:not(.m-open) td:nth-child(n+2):nth-child(-n+5) { display: none; }
+        .m-sum td:nth-child(n+2):nth-child(-n+5), .m-sum tfoot th:nth-child(n+2):nth-child(-n+5) { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 13px; }
+        .m-sum td:nth-child(2)::before { content: "⚡ Điện"; }
+        .m-sum td:nth-child(3)::before { content: "Tiền điện"; }
+        .m-sum td:nth-child(4)::before { content: "💧 Nước"; }
+        .m-sum td:nth-child(5)::before { content: "Tiền nước"; }
+        .m-sum tfoot tr:not(.m-open) th:nth-child(n+2):nth-child(-n+5) { display: none; }
+        .m-sum tfoot th:nth-child(2)::before { content: "⚡ Điện"; }
+        .m-sum tfoot th:nth-child(3)::before { content: "Tiền điện"; }
+        .m-sum tfoot th:nth-child(4)::before { content: "💧 Nước"; }
+        .m-sum tfoot th:nth-child(5)::before { content: "Tiền nước"; }
+        .m-sum tfoot th:nth-child(6) { text-align: right !important; }
+        .m-sum tfoot th:nth-child(7)::before { content: "Đã thu đủ: "; }
+
+        /* Lịch sử hóa đơn */
+        .m-his tbody tr { cursor: pointer; }
+        .m-his td:nth-child(2) { grid-column: 1; grid-row: 1; }
+        .m-his td:nth-child(5) { grid-column: 2; grid-row: 1; text-align: right !important; }
+        .m-his td:nth-child(1):not([colspan]) { grid-column: 1; grid-row: 2; align-self: center; color: var(--muted); font-size: 12px; }
+        .m-his td:nth-child(6) { grid-column: 2; grid-row: 2; }
+        .m-his td:nth-child(3), .m-his td:nth-child(4) { grid-column: 1 / -1; }
+        .m-his td:nth-child(3)::before { content: "⚡ "; }
+        .m-his td:nth-child(4)::before { content: "💧 "; }
+        .m-his tr:not(.m-open) td:nth-child(3), .m-his tr:not(.m-open) td:nth-child(4) { display: none; }
+
+        .m-cards th { background: transparent !important; }
+        [data-feature="recent"] .panel-subtitle { display: none; }
+
+        /* Settings thu gọn */
+        #settingsPage .settings-card.m-fold > .m-toggle { margin-bottom: 0; }
+        #settingsPage .settings-card.m-fold:not(.m-open) > :not(.m-toggle) { display: none !important; }
+      }
+          /* Mũi tên đóng/mở của các mục Admin: nằm bên phải, căn giữa hàng */
+      .admin-section > summary { display: flex; align-items: center; gap: 8px; list-style: none; }
+      .admin-section > summary::-webkit-details-marker { display: none; }
+      .admin-section > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 6px 0 auto; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-2px) rotate(45deg); transition: transform 0.2s ease; }
+      .admin-section[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+
+      /* Icon ☰ và + vẽ bằng CSS để luôn nằm giữa nút (ký tự chữ bị lệch xuống) */
+      @media (max-width: 760px) {
+        .m-bar button { display: inline-flex; align-items: center; justify-content: center; padding: 0; font-size: 0; }
+        .m-bar button::before { content: ""; width: 18px; height: 2px; border-radius: 2px; background: currentColor; }
+        .m-bar .m-menu::before { box-shadow: 0 -6px 0 currentColor, 0 6px 0 currentColor; }
+        .m-bar .m-add::before { box-shadow: none; }
+        .m-bar .m-add { background-image: linear-gradient(var(--bg), var(--bg)); background-size: 2px 18px; background-position: center; background-repeat: no-repeat; }
+        .m-bar .m-add::before { background: var(--bg); }
+      }
+          /* Mũi tên ở các mục thu gọn trên mobile: cùng kiểu, nằm bên phải */
+      @media (max-width: 760px) {
+        .m-toggle { display: flex; align-items: center; gap: 8px; width: 100%; }
+        [data-feature="dateFilter"] > div:first-child > div { flex: 1; }
+        .m-toggle::after, .m-open > .m-toggle::after, .m-open > div > div > .m-toggle::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 6px 0 auto; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-2px) rotate(45deg); }
+        .m-open > .m-toggle::after, .m-open > div > div > .m-toggle::after { transform: translateY(2px) rotate(225deg); }
+      }
     </style>
   </head>
 
@@ -3750,13 +3900,6 @@
       </div>
     </div>
 
-    <div data-feature="rentOption" class="field" id="transferFundField">
-      <label for="transferFund">Quỹ tiền chuyển</label>
-      <select id="transferFund">
-        <option value="personal">👤 Tiền cá nhân</option>
-        <option value="rent">🏠 Tiền trọ</option>
-      </select>
-    </div>
     <!-- CUSTOM NOTIFICATION / CONFIRMATION MODAL -->
     <div id="appDialogBackdrop" class="modal-backdrop" aria-hidden="true">
       <div class="app-dialog" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle" aria-describedby="appDialogMessage">
@@ -3891,8 +4034,7 @@
       import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
 
       import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, getDoc, getDocs, getDocsFromServer, setDoc, onSnapshot, serverTimestamp, Timestamp, writeBatch, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
-
-       const firebaseConfig = {
+ const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -3900,7 +4042,7 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
-
+      
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -5333,7 +5475,7 @@
         ["transactions", "Menu Transactions", "Menu bên trái → Transactions"],
         ["roomRent", "Menu Quản lý tiền phòng", "Menu bên trái → Quản lý tiền phòng"],
         ["notifications", "Menu Thông báo", "Menu bên trái → Thông báo", true],
-        ["rentOption", "Lựa chọn Tiền trọ", "Form + Giao dịch (Loại khoản thu / chi) và form Chuyển tiền (Quỹ)"],
+        ["rentOption", "Lựa chọn Tiền trọ", "Form + Giao dịch (Loại khoản thu / chi)"],
         ["transfer", "Nút ↔ Chuyển tiền", "Góc trên trang Dashboard và Transactions"],
         ["addTransaction", "Nút + Giao dịch", "Góc trên trang Dashboard và Transactions"],
         ["kpiBalance", "Thẻ Số dư", "Dashboard → hàng thẻ tổng quan đầu trang"],
@@ -7542,7 +7684,6 @@
 
           document.getElementById("transferNote").value = transaction.note || "";
 
-          document.getElementById("transferFund").value = transaction.fundType || "personal";
         } else {
           document.getElementById("transferModalTitle").textContent = "↔ Chuyển tiền";
 
@@ -7555,7 +7696,6 @@
           document.getElementById("transferTo").value = "bank";
 
           document.getElementById("transferNote").value = "";
-          document.getElementById("transferFund").value = "personal";
         }
 
         modal.classList.add("show");
@@ -7642,7 +7782,7 @@
           date,
           fromSource,
           toSource,
-          fundType: document.getElementById("transferFund")?.value || "personal",
+          fundType: transactions.find((item) => item.id === editingTransferId)?.fundType || "personal",
           note,
           updatedAt: serverTimestamp(),
         };
@@ -11365,6 +11505,213 @@ rentIncomeBankValue: rentNetBank,
       loadTheme();
 
       updateTypeUI();
+    </script>
+      <script>
+      // Giao diện mobile: chỉ thêm lớp hiển thị, không đụng tới dữ liệu.
+      (() => {
+        const $ = (s, r = document) => r.querySelector(s);
+        const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+        const mobile = matchMedia("(max-width: 760px)");
+        const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
+
+        // Thanh trên + menu trượt
+        const bar = el(`<div class="m-bar"><button type="button" class="m-menu" aria-label="Mở menu" aria-expanded="false">☰</button><div class="m-bar-title">💰 Money Log</div><button type="button" class="m-add" data-feature="addTransaction" aria-label="Thêm giao dịch">+</button></div>`);
+        const backdrop = el(`<div class="m-backdrop"></div>`);
+        $(".app").prepend(bar, backdrop);
+        const setNav = (open) => { document.body.classList.toggle("m-nav-open", open); $(".m-menu").setAttribute("aria-expanded", open); };
+        $(".m-menu").onclick = () => setNav(true);
+        $(".m-add").onclick = () => window.openAddModal();
+        backdrop.onclick = () => setNav(false);
+        $(".sidebar").addEventListener("click", (e) => { if (e.target.closest("button")) setNav(false); });
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape") setNav(false); });
+        mobile.addEventListener("change", () => setNav(false));
+
+        const badge = $("#adminNotificationBadge");
+        const syncBadge = () => bar.classList.toggle("has-unread", badge.style.display !== "none");
+        new MutationObserver(syncBadge).observe(badge, { attributes: true });
+
+        // Nút nhanh trên Dashboard
+        const quick = el(`<div class="m-quick"><button type="button" class="primary-btn" data-feature="addTransaction">+ Giao dịch</button><button type="button" class="secondary-btn" data-feature="transfer">↔ Chuyển tiền</button><button type="button" class="secondary-btn" data-feature="roomRent">🏠 Tiền phòng</button></div>`);
+        $(".kpi-grid").append(quick);
+        const [qAdd, qMove, qRoom] = quick.children;
+        qAdd.onclick = () => window.openAddModal();
+        qMove.onclick = () => window.openTransferModal();
+        qRoom.onclick = () => {
+          window.switchPage("roomRent");
+          const table = $("#roomRentSummaryBody_room");
+          for (let d = table.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
+          table.closest(".rr-subaccordion-content").scrollIntoView({ block: "start" });
+        };
+
+        $(".kpi-grid").addEventListener("click", (e) => {
+          const card = e.target.closest(".kpi");
+          if (mobile.matches && card && card.dataset.feature !== "kpiBalance") card.classList.toggle("m-open");
+        });
+
+        const toggle = (title, box) => {
+          title.classList.add("m-toggle");
+          title.addEventListener("click", () => { if (mobile.matches) box.classList.toggle("m-open"); });
+        };
+        const dateBox = $('[data-feature="dateFilter"]');
+        toggle($(".panel-title", dateBox), dateBox);
+        const sourceBox = $("#sourceList").parentElement;
+        sourceBox.classList.add("m-source");
+        toggle($(".panel-title", sourceBox), sourceBox);
+        $$("#settingsPage .settings-card:not(#adminAccountSettingsCard)").forEach((card) => {
+          const title = $(":scope > .panel-title", card);
+          if (title) { card.classList.add("m-fold"); toggle(title, card); }
+        });
+
+        // Ghi khoảng ngày đang chọn ngay trên dòng thu gọn
+        const dateLabel = $(".panel-subtitle", dateBox);
+        const short = (v) => (v ? v.split("-").reverse().join("/") : "…");
+        const syncDate = () => {
+          const from = $("#dashboardFilterFrom").value, to = $("#dashboardFilterTo").value;
+          const text = !mobile.matches ? "Áp dụng cho Dashboard và Transactions" : from || to ? `${short(from)} – ${short(to)}` : "Tất cả thời gian";
+          if (dateLabel.textContent !== text) dateLabel.textContent = text;
+        };
+        document.addEventListener("input", syncDate);
+        document.addEventListener("change", syncDate);
+        mobile.addEventListener("change", syncDate);
+
+        // Chi theo nhóm: top 3 theo số tiền
+        const list = $("#categoryList");
+        const more = el(`<button type="button" class="secondary-btn m-more" hidden></button>`);
+        list.after(more);
+        const syncCategories = () => {
+          const rows = $$(".category-row", list);
+          const value = (row) => Number($(".category-amount", row).textContent.replace(/[^\d]/g, ""));
+          [...rows].sort((a, b) => value(b) - value(a)).forEach((row, i) => {
+            row.style.order = mobile.matches ? i : "";
+            row.classList.toggle("m-extra", i >= 3);
+          });
+          more.hidden = rows.length <= 3;
+          more.textContent = list.classList.contains("m-all") ? "Thu gọn" : `Xem thêm (${rows.length - 3})`;
+        };
+        more.onclick = () => { list.classList.toggle("m-all"); syncCategories(); };
+        new MutationObserver(() => { syncCategories(); syncDate(); }).observe(list, { childList: true });
+        mobile.addEventListener("change", syncCategories);
+
+        // Bộ lọc Transactions
+        const filters = $("#transactionsPage .filters");
+        $("#filterSearch").closest(".field").classList.add("m-search");
+        const filterBtn = el(`<button type="button" class="secondary-btn m-filter-btn">⚙ Lọc</button>`);
+        $(".filter-grid", filters).append(filterBtn);
+        filterBtn.onclick = () => filters.classList.toggle("m-open");
+        filters.addEventListener("change", () => {
+          const n = ["filterType", "filterCategory", "filterSource"].filter((id) => $("#" + id).value !== "all").length;
+          filterBtn.textContent = n ? `⚙ Lọc (${n})` : "⚙ Lọc";
+        });
+
+        // Bảng -> thẻ (hiển thị bằng CSS)
+        const cards = (bodyId, type) => {
+          const table = document.getElementById(bodyId).closest("table");
+          table.parentElement.classList.add("m-cards", type);
+          if (type !== "m-tx") table.addEventListener("click", (e) => {
+            if (mobile.matches && !e.target.closest("button")) e.target.closest("tbody tr, tfoot tr")?.classList.toggle("m-open");
+          });
+        };
+        cards("transactionTableBody", "m-tx");
+        cards("roomRentSummaryBody_room", "m-sum");
+        cards("roomRentSummaryBody_kiot", "m-sum");
+        cards("roomRentHistoryBody", "m-his");
+
+        syncBadge(); syncDate(); syncCategories();
+      })();
+    </script>
+      <style>
+      ml-i { display: inline; }
+      .ml-ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+      .ml-ic.green { color: var(--income); }
+      .ml-ic.red { color: var(--expense); }
+    </style>
+    <script>
+      // Đổi emoji thành icon nét đơn. Chỉ đổi phần hiển thị, không đổi dữ liệu.
+      (() => {
+        const P = {
+          cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+          bank: '<path d="M3 21h18M5 21v-9M9.5 21v-9M14.5 21v-9M19 21v-9M12 3 3 9h18z"/>',
+          home: '<path d="M3 11 12 3l9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/>',
+          transfer: '<path d="M17 4l4 4-4 4M21 8H7M7 20l-4-4 4-4M3 16h14"/>',
+          plus: '<path d="M12 5v14M5 12h14"/>',
+          user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
+          users: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4.5a4 4 0 0 1 0 7M22 21c0-3-1.5-4.8-4-5.6"/>',
+          save: '<path d="M5 3h11l5 5v13H3V3zM7 3v6h8V3M7 21v-7h10v7"/>',
+          bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+          drop: '<path d="M12 3s7 7.2 7 12a7 7 0 0 1-14 0c0-4.8 7-12 7-12z"/>',
+          trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
+          store: '<path d="M4 4h16l1 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 12v9h14v-9M10 21v-5h4v5"/>',
+          income: '<path d="M17 7 7 17M7 8v9h9"/>',
+          expense: '<path d="M7 17 17 7M8 7h9v9"/>',
+          edit: '<path d="M4 20h4L20 8l-4-4L4 16zM14 6l4 4"/>',
+          wallet: '<path d="M19 7V4H5a2 2 0 0 0 0 4h16v12H5a2 2 0 0 1-2-2V6M17 14h.01"/>',
+          gear: '<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+          moon: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>',
+          sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>',
+          lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+          key: '<circle cx="8" cy="15" r="5"/><path d="m12 11 9-9M17 6l3 3"/>',
+          chart: '<path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/>',
+          card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+          bell: '<path d="M6 9a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21h4"/>',
+          check: '<path d="m4 12 5 5L20 6"/>',
+          x: '<path d="M6 6l12 12M18 6 6 18"/>',
+          info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
+          warn: '<path d="M12 3 2 20h20zM12 10v4M12 17h.01"/>',
+          calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+          door: '<path d="M5 21V3h14v18M3 21h18M15 12h.01"/>',
+          search: '<circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/>',
+          calc: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15v3M8 18h.01M12 18h.01"/>',
+          copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V3H3v13h5"/>',
+          book: '<path d="M4 5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1-2-2zM4 19a2 2 0 0 1 2-2h14"/>',
+          crown: '<path d="m3 7 5 4 4-7 4 7 5-4-2 12H5z"/>',
+          sliders: '<path d="M6 3v18M12 3v18M18 3v18M4 8h4M10 15h4M16 9h4"/>',
+          download: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+          upload: '<path d="M12 16V4M7 9l5-5 5 5M4 21h16"/>',
+          folder: '<path d="M3 6h6l2 3h10v11H3z"/>',
+          undo: '<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>',
+          pause: '<path d="M8 5v14M16 5v14"/>',
+          broom: '<path d="m14 10 7-7M8 9l7 7-3 5c-4 0-8-3-9-8z"/>',
+        };
+        const E = {"💵":"cash","🏦":"bank","🏠":"home","↔":"transfer","＋":"plus","➕":"plus","👤":"user","👥":"users","💾":"save","⚡":"bolt","💧":"drop","🗑":"trash","🏪":"store","🟢":"income","🔴":"expense","✏":"edit","✎":"edit","💰":"wallet","⚙":"gear","🌙":"moon","☀":"sun","🔐":"lock","🔒":"lock","🔑":"key","📊":"chart","💳":"card","🔔":"bell","✓":"check","✅":"check","✕":"x","❌":"x","ℹ":"info","⚠":"warn","📅":"calendar","🚪":"door","🔎":"search","🧮":"calc","📋":"copy","📚":"book","👑":"crown","🎛":"sliders","⬇":"download","⬆":"upload","🗂":"folder","↩":"undo","⏸":"pause","🧹":"broom","👋":""};
+        const find = new RegExp("(" + Object.keys(E).join("|") + ")\\uFE0F?", "gu");
+        const tint = { income: " green", expense: " red" };
+
+        function swap(node) {
+          const parent = node.parentElement;
+          const text = node.nodeValue;
+          if (!parent || parent.closest("script, style, textarea, ml-i, svg")) return;
+          find.lastIndex = 0;
+          if (!find.test(text)) return;
+          // <option> không chứa được hình: chỉ bỏ emoji (khi option đã có value)
+          if (parent.tagName === "OPTION") {
+            if (parent.hasAttribute("value")) node.nodeValue = text.replace(find, "").trim();
+            return;
+          }
+          const box = document.createElement("ml-i");
+          text.split(find).forEach((part, i) => {
+            if (i % 2 === 0) return box.append(part);
+            const name = E[part];
+            if (name) box.insertAdjacentHTML("beforeend", `<svg class="ml-ic${tint[name] || ""}" viewBox="0 0 24 24" aria-hidden="true">${P[name]}</svg>`);
+          });
+          node.replaceWith(box);
+        }
+        function scan(root) {
+          if (root.nodeType === Node.TEXT_NODE) return swap(root);
+          if (root.nodeType !== Node.ELEMENT_NODE) return;
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          const nodes = [];
+          while (walker.nextNode()) nodes.push(walker.currentNode);
+          nodes.forEach(swap);
+          [root, ...root.querySelectorAll("[placeholder]")].forEach((el) => {
+            const value = el.getAttribute("placeholder");
+            if (value && value.replace(find, "") !== value) el.setAttribute("placeholder", value.replace(find, "").trim());
+          });
+        }
+        new MutationObserver((changes) => {
+          changes.forEach((c) => (c.type === "characterData" ? swap(c.target) : c.addedNodes.forEach(scan)));
+        }).observe(document.body, { childList: true, subtree: true, characterData: true });
+        scan(document.body);
+      })();
     </script>
   </body>
 </html>
