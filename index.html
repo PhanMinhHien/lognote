@@ -2524,6 +2524,27 @@
           white-space: normal;
         }
       }
+      /* Giao dịch của user */
+      .trash-filters {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 0 12px;
+        margin-top: 12px;
+      }
+      .trash-list { max-height: 420px; overflow-y: auto; }
+      .trash-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 10px 4px;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+      }
+      .trash-row input { flex: 0 0 auto; width: 18px; height: 18px; }
+      .trash-row strong { white-space: nowrap; }
+      .trash-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      .trash-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
       /* Thông báo */
       .noti-item {
         display: flex;
@@ -3370,6 +3391,55 @@
               <div id="adminAccountMessage" class="settings-description" role="status" style="white-space: pre-wrap; margin-top: 10px"></div>
 
               <div id="adminAccountList"></div>
+
+              <div style="margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border)">
+                <div class="panel-title">💾 Sao lưu &amp; Khôi phục</div>
+                <div class="settings-description">Tải dữ liệu của một Account về máy, hoặc khôi phục lại từ file đã sao lưu. File chứa toàn bộ số liệu thu chi, hãy cất ở nơi riêng tư.</div>
+
+                <div class="field" style="margin-top: 12px">
+                  <label for="backupAccountSelect">Account</label>
+                  <select id="backupAccountSelect"></select>
+                </div>
+
+                <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                  <button class="primary-btn" type="button" onclick="backupAccountData()">⬇️ Sao lưu</button>
+                  <button class="secondary-btn" type="button" onclick="document.getElementById('restoreFileInput').click()">⬆️ Khôi phục từ file</button>
+                  <input id="restoreFileInput" type="file" accept=".json,application/json" hidden onchange="restoreAccountData(this)" />
+                </div>
+
+                <div id="backupMessage" class="settings-description" role="status" style="margin-top: 10px"></div>
+              </div>
+
+              <div style="margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border)">
+                <div class="panel-title">🗂️ Giao dịch của user</div>
+                <div class="settings-description">Giao dịch bị xóa sẽ nằm trong Thùng rác cho đến khi Admin xóa vĩnh viễn.</div>
+
+                <div class="trash-filters">
+                  <div class="field"><label for="trashAccount">Account</label><select id="trashAccount" onchange="reloadTrashTool()"></select></div>
+                  <div class="field"><label for="trashView">Xem</label><select id="trashView" onchange="reloadTrashTool()"><option value="live">Giao dịch</option><option value="trash">Thùng rác</option></select></div>
+                  <div class="field"><label for="trashFrom">Từ ngày</label><input id="trashFrom" type="date" onchange="filterTrashTool()" /></div>
+                  <div class="field"><label for="trashTo">Đến ngày</label><input id="trashTo" type="date" onchange="filterTrashTool()" /></div>
+                  <div class="field"><label for="trashType">Loại</label><select id="trashType" onchange="filterTrashTool()"><option value="all">Tất cả</option><option value="income">Thu</option><option value="expense">Chi</option><option value="transfer">Chuyển tiền</option></select></div>
+                  <div class="field"><label for="trashKeyword">Tìm ghi chú / category</label><input id="trashKeyword" type="text" autocomplete="off" oninput="filterTrashTool()" /></div>
+                </div>
+
+                <button class="primary-btn" type="button" onclick="loadTrashTool()">Tải danh sách</button>
+                <div id="trashMessage" class="settings-description" role="status" style="margin-top: 10px"></div>
+
+                <div id="trashList" class="trash-list"></div>
+
+                <div id="trashActions" style="display: none">
+                  <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 10px 0">
+                    <button class="secondary-btn" type="button" onclick="selectAllTrashTool()">Chọn / bỏ tất cả</button>
+                    <span id="trashCount"></span>
+                  </div>
+                  <div class="field"><label for="trashPassword">Mật khẩu App Lock của Admin (khi xóa)</label><input id="trashPassword" type="password" autocomplete="off" /></div>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                    <button id="trashRestoreBtn" class="primary-btn" type="button" onclick="runTrashAction('restore')">↩️ Khôi phục</button>
+                    <button id="trashDeleteBtn" class="secondary-btn" type="button" style="color: #ef4444" onclick="runTrashAction('delete')"></button>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div class="card settings-card">
@@ -3725,8 +3795,9 @@
     <script type="module">
       import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
 
-      import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, getDoc, getDocs, getDocsFromServer, setDoc, onSnapshot, serverTimestamp, writeBatch, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
-  const firebaseConfig = {
+      import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, getDoc, getDocs, getDocsFromServer, setDoc, onSnapshot, serverTimestamp, Timestamp, writeBatch, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+
+       const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -3734,8 +3805,6 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
-
-     
 
       let db = null;
       let transactions = [];
@@ -4732,6 +4801,433 @@
    ADMIN ACCOUNT MANAGEMENT - SETTINGS
 ===================================== */
 
+      /* =====================================
+   BACKUP & RESTORE (ADMIN)
+===================================== */
+
+      const BACKUP_FORMAT = "money-log-backup";
+      const BACKUP_COLLECTIONS = ["transactions", "rooms", "roomBills"];
+      // Không sao lưu appLock: tránh để mã băm mật khẩu nằm trong file.
+      const BACKUP_SETTINGS = ["categories", "preferences", "roomRentConfig"];
+      let backupBusy = false;
+
+      function canUseBackup() {
+        return Boolean(db) && isAppUnlocked && Boolean(currentAccountId) && currentAccountRole === "admin";
+      }
+
+      function renderBackupAccountOptions() {
+        const select = document.getElementById("backupAccountSelect");
+        if (!select) return;
+
+        // Mỗi lần mở Settings (kể cả sau khi login), "Đến ngày" là hôm nay.
+        document.getElementById("trashTo").value = getToday();
+
+        const trashSelect = document.getElementById("trashAccount");
+        const trashSelected = trashSelect.value;
+        trashSelect.innerHTML = accounts.map((account) => `<option value="${escapeHtml(account.id)}">${escapeHtml(account.name || "Unnamed Account")}</option>`).join("");
+        if (accounts.some((account) => account.id === trashSelected)) trashSelect.value = trashSelected;
+
+        const selected = select.value;
+        select.innerHTML = accounts.map((account) => `<option value="${escapeHtml(account.id)}">${escapeHtml(account.name || "Unnamed Account")}</option>`).join("");
+
+        if (accounts.some((account) => account.id === selected)) select.value = selected;
+        renderTrashTool();
+        if (!trashToolLoaded) void window.loadTrashTool();
+      }
+
+      // Firestore Timestamp không tự ghi được ra JSON nên cần đổi qua lại.
+      function encodeBackupValue(value) {
+        if (value instanceof Timestamp) return { __timestamp: [value.seconds, value.nanoseconds] };
+        if (Array.isArray(value)) return value.map(encodeBackupValue);
+        if (value && typeof value === "object") {
+          return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, encodeBackupValue(item)]));
+        }
+        return value;
+      }
+
+      function decodeBackupValue(value) {
+        if (Array.isArray(value)) return value.map(decodeBackupValue);
+        if (value && typeof value === "object") {
+          if (Array.isArray(value.__timestamp)) return new Timestamp(value.__timestamp[0], value.__timestamp[1]);
+          return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, decodeBackupValue(item)]));
+        }
+        return value;
+      }
+
+      function setBackupMessage(text) {
+        document.getElementById("backupMessage").textContent = text;
+      }
+
+      window.backupAccountData = async function () {
+        if (!canUseBackup() || backupBusy) return;
+
+        const account = accounts.find((item) => item.id === document.getElementById("backupAccountSelect").value);
+        if (!account) return;
+
+        backupBusy = true;
+        setBackupMessage("Đang sao lưu...");
+
+        try {
+          const backup = {
+            format: BACKUP_FORMAT,
+            version: 1,
+            createdAt: new Date().toISOString(),
+            accountId: account.id,
+            accountName: account.name || "Account",
+            collections: {},
+            settings: {},
+          };
+
+          // Đọc thẳng từ server để không tạo ra file rỗng khi mất mạng.
+          for (const name of BACKUP_COLLECTIONS) {
+            const snapshot = await getDocsFromServer(collection(db, "accounts", account.id, name));
+            backup.collections[name] = snapshot.docs.map((item) => ({ id: item.id, data: encodeBackupValue(item.data()) }));
+          }
+
+          const settingsSnapshot = await getDocsFromServer(collection(db, "accounts", account.id, "settings"));
+          settingsSnapshot.docs.forEach((item) => {
+            if (BACKUP_SETTINGS.includes(item.id)) backup.settings[item.id] = encodeBackupValue(item.data());
+          });
+
+          if (!canUseBackup()) return;
+
+          const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "moneylog-backup-" + backup.accountName.replace(/[^\p{L}\p{N}]+/gu, "-") + "-" + getToday() + ".json";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+          setBackupMessage("Đã tạo file sao lưu: " + describeBackup(backup));
+        } catch (error) {
+          console.error("Backup error:", error);
+          setBackupMessage("Không thể sao lưu. " + (error.message || ""));
+        } finally {
+          backupBusy = false;
+        }
+      };
+
+      function describeBackup(backup) {
+        const count = (name) => backup.collections[name].length;
+        return count("transactions") + " giao dịch, " + count("rooms") + " phòng, " + count("roomBills") + " hóa đơn.";
+      }
+
+      function parseBackupFile(text) {
+        const backup = JSON.parse(text);
+        const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+        const isItem = (item) => isObject(item) && typeof item.id === "string" && item.id !== "" && !item.id.includes("/") && isObject(item.data);
+
+        const valid = backup?.format === BACKUP_FORMAT && backup.version === 1 && isObject(backup.settings) && BACKUP_COLLECTIONS.every((name) => Array.isArray(backup.collections?.[name]) && backup.collections[name].every(isItem));
+
+        if (!valid) throw new Error("File này không phải file sao lưu Money Log hợp lệ.");
+
+        return backup;
+      }
+
+      window.restoreAccountData = async function (input) {
+        const file = input.files?.[0];
+        input.value = "";
+
+        if (!file || !canUseBackup() || backupBusy) return;
+
+        const account = accounts.find((item) => item.id === document.getElementById("backupAccountSelect").value);
+        if (!account) return;
+
+        backupBusy = true;
+
+        try {
+          const backup = parseBackupFile(await file.text());
+          const targetName = account.name || "Account";
+
+          const confirmed = await window.showAppDialog({
+            title: "Khôi phục dữ liệu?",
+            message: "File của Account: " + backup.accountName + "\nNgày sao lưu: " + new Date(backup.createdAt).toLocaleString("vi-VN") + "\nNội dung: " + describeBackup(backup) + "\n\nKhôi phục vào Account: " + targetName + (account.id === backup.accountId ? "" : "\n\n⚠️ CHÚ Ý: file này được sao lưu từ một Account KHÁC.") + "\n\nDữ liệu trùng sẽ bị ghi đè bằng bản trong file. Dữ liệu thêm sau ngày sao lưu vẫn được giữ.",
+            type: "warning",
+            confirm: true,
+            confirmText: "Khôi phục",
+            cancelText: "Hủy",
+          });
+
+          if (!confirmed || !canUseBackup()) return;
+
+          setBackupMessage("Đang khôi phục...");
+
+          const writes = [];
+
+          BACKUP_COLLECTIONS.forEach((name) => {
+            backup.collections[name].forEach((item) => {
+              writes.push([doc(db, "accounts", account.id, name, item.id), item.data]);
+            });
+          });
+
+          BACKUP_SETTINGS.forEach((name) => {
+            if (backup.settings[name]) writes.push([doc(db, "accounts", account.id, "settings", name), backup.settings[name]]);
+          });
+
+          // Firestore batch tối đa 500 writes.
+          for (let i = 0; i < writes.length; i += 400) {
+            const batch = writeBatch(db);
+            writes.slice(i, i + 400).forEach(([ref, data]) => batch.set(ref, decodeBackupValue(data)));
+            await batch.commit();
+          }
+
+          if (account.id === currentAccountId) {
+            await loadAccountCategories();
+            refreshCategoryUI();
+            renderCategorySettings();
+            await loadSharedDateFilter();
+            await loadRoomRentData();
+            renderEverything();
+          }
+
+          setBackupMessage("Đã khôi phục vào " + targetName + ": " + describeBackup(backup));
+        } catch (error) {
+          console.error("Restore error:", error);
+          setBackupMessage("Không thể khôi phục. " + (error.message || ""));
+        } finally {
+          backupBusy = false;
+        }
+      };
+
+      /* =====================================
+   ADMIN: XÓA GIAO DỊCH CỦA USER (THÙNG RÁC)
+===================================== */
+
+      let trashToolItems = [];
+      let trashToolSelected = new Set();
+      let trashToolLoaded = null; // { accountId, accountName, view }
+      let trashToolBusy = false;
+      let trashLoadSeq = 0; // bỏ kết quả của lần tải cũ khi đổi Account liên tục
+
+      const trashEl = (id) => document.getElementById(id);
+
+      function clearTrashTool(message = "") {
+        trashLoadSeq++;
+        trashToolItems = [];
+        trashToolSelected = new Set();
+        trashToolLoaded = null;
+        if (trashEl("trashPassword")) trashEl("trashPassword").value = "";
+        renderTrashTool();
+        setTrashMessage(message);
+      }
+
+      function setTrashMessage(text) {
+        const element = trashEl("trashMessage");
+        if (element) element.textContent = text;
+      }
+
+      function getTrashFiltered() {
+        const from = trashEl("trashFrom").value;
+        const to = trashEl("trashTo").value;
+        const type = trashEl("trashType").value;
+        const keyword = trashEl("trashKeyword").value.trim().toLowerCase();
+
+        return trashToolItems.filter(({ data }) => {
+          const date = String(data.date || "");
+          if (from && date < from) return false;
+          if (to && date > to) return false;
+          if (type !== "all" && data.type !== type) return false;
+          return !keyword || `${data.note || ""} ${data.category || ""}`.toLowerCase().includes(keyword);
+        });
+      }
+
+      function getTrashTypeLabel(type) {
+        return type === "transfer" ? "Chuyển tiền" : type === "expense" ? "Chi" : "Thu";
+      }
+
+      function renderTrashTool() {
+        const list = trashEl("trashList");
+        if (!list) return;
+
+        const inTrash = trashToolLoaded?.view === "trash";
+        const items = trashToolLoaded ? getTrashFiltered() : [];
+
+        list.innerHTML = items
+          .map((item) => {
+            const data = item.data;
+            const source = data.type === "transfer" ? getSourceLabel(data.fromSource) + " → " + getSourceLabel(data.toSource) : getSourceLabel(data.source);
+            const detail = [formatDate(data.date), getTrashTypeLabel(data.type), data.category, source, data.note].filter(Boolean).join(" · ");
+            const deletedAt = item.deletedAt?.toDate?.().toLocaleString("vi-VN") || "";
+            const deletedInfo = inTrash ? `<div class="trash-meta">Xóa bởi ${escapeHtml(item.deletedByName || "Admin")} ${escapeHtml(deletedAt)}</div>` : "";
+
+            return `
+        <label class="trash-row">
+          <input type="checkbox" data-trash-id="${escapeHtml(item.id)}" ${trashToolSelected.has(item.id) ? "checked" : ""} />
+          <span class="trash-info">${escapeHtml(detail)}${deletedInfo}</span>
+          <strong>${formatMoney(data.amount)}</strong>
+        </label>`;
+          })
+          .join("");
+
+        if (trashToolLoaded && !items.length) list.innerHTML = `<div class="empty-state">Không có giao dịch phù hợp.</div>`;
+
+        list.querySelectorAll("[data-trash-id]").forEach((box) => {
+          box.addEventListener("change", () => {
+            if (box.checked) trashToolSelected.add(box.dataset.trashId);
+            else trashToolSelected.delete(box.dataset.trashId);
+            updateTrashActions();
+          });
+        });
+
+        updateTrashActions();
+      }
+
+      function updateTrashActions() {
+        const inTrash = trashToolLoaded?.view === "trash";
+        const count = trashToolSelected.size;
+
+        trashEl("trashActions").style.display = trashToolLoaded ? "" : "none";
+        trashEl("trashCount").textContent = "Đã chọn " + count;
+        trashEl("trashDeleteBtn").textContent = inTrash ? "Xóa vĩnh viễn" : "🗑️ Chuyển vào thùng rác";
+        trashEl("trashRestoreBtn").style.display = inTrash ? "" : "none";
+        trashEl("trashDeleteBtn").disabled = !count || trashToolBusy;
+        trashEl("trashRestoreBtn").disabled = !count || trashToolBusy;
+      }
+
+      // Đổi bộ lọc thì bỏ chọn, để không xóa nhầm dòng đang bị ẩn.
+      window.filterTrashTool = function () {
+        trashToolSelected = new Set();
+        renderTrashTool();
+      };
+
+      window.selectAllTrashTool = function () {
+        const items = getTrashFiltered();
+        const allSelected = items.length && items.every((item) => trashToolSelected.has(item.id));
+        trashToolSelected = new Set(allSelected ? [] : items.map((item) => item.id));
+        renderTrashTool();
+      };
+
+      async function fetchTrashItems(accountId, view) {
+        const snapshot = await getDocsFromServer(collection(db, "accounts", accountId, view === "trash" ? "trash" : "transactions"));
+
+        return snapshot.docs.map((item) => {
+          const raw = item.data();
+          return view === "trash" ? { id: item.id, data: raw.data || {}, deletedAt: raw.deletedAt, deletedByName: raw.deletedByName } : { id: item.id, data: raw };
+        });
+      }
+
+      window.loadTrashTool = async function (message = "") {
+        if (!canUseBackup() || trashToolBusy) return;
+
+        const account = accounts.find((item) => item.id === trashEl("trashAccount").value);
+        if (!account) return;
+
+        const view = trashEl("trashView").value;
+
+        clearTrashTool("Đang tải...");
+        const seq = trashLoadSeq;
+
+        try {
+          const items = await fetchTrashItems(account.id, view);
+          if (seq !== trashLoadSeq || !canUseBackup()) return;
+
+          trashToolItems = items.sort((a, b) => String(b.data.date || "").localeCompare(String(a.data.date || "")));
+          trashToolLoaded = { accountId: account.id, accountName: account.name || "Account", view };
+          setTrashMessage(message);
+
+          // Mặc định: từ giao dịch đầu tiên đến hôm nay. Ô Admin đã tự sửa thì giữ nguyên.
+          const firstDate = trashToolItems.map((item) => item.data.date).filter(Boolean).sort()[0];
+          if (!trashEl("trashFrom").value) trashEl("trashFrom").value = firstDate || getToday();
+          if (!trashEl("trashTo").value) trashEl("trashTo").value = getToday();
+        } catch (error) {
+          console.error("Load trash tool error:", error);
+          if (seq !== trashLoadSeq) return;
+          setTrashMessage("Không thể tải dữ liệu. " + (error.message || ""));
+        }
+
+        renderTrashTool();
+      };
+
+      // action: "trash" (vào thùng rác) | "restore" | "purge" (xóa vĩnh viễn)
+      window.runTrashAction = async function (button) {
+        if (!canUseBackup() || trashToolBusy || !trashToolLoaded || !trashToolSelected.size) return;
+
+        const { accountId, accountName, view } = trashToolLoaded;
+        const action = button === "restore" ? "restore" : view === "trash" ? "purge" : "trash";
+        const chosen = trashToolItems.filter((item) => trashToolSelected.has(item.id));
+
+        if (action !== "restore") {
+          const password = trashEl("trashPassword").value;
+          if (!password || (await hashPassword(password)) !== lockPasswordHash) {
+            setTrashMessage("Mật khẩu App Lock của Admin không đúng.");
+            return;
+          }
+        }
+
+        const total = (type) => formatMoney(chosen.filter((item) => item.data.type === type).reduce((sum, item) => sum + Number(item.data.amount || 0), 0));
+        const title = { trash: "Chuyển vào thùng rác?", restore: "Khôi phục giao dịch?", purge: "Xóa vĩnh viễn?" }[action];
+
+        const confirmed = await window.showAppDialog({
+          title,
+          message: "Account: " + accountName + "\nSố giao dịch: " + chosen.length + "\nTổng Thu: " + total("income") + "\nTổng Chi: " + total("expense") + "\nChuyển tiền: " + total("transfer") + (action === "purge" ? "\n\nThao tác này không thể hoàn tác." : ""),
+          type: action === "restore" ? "warning" : "danger",
+          confirm: true,
+          confirmText: "Xác nhận",
+          cancelText: "Hủy",
+        });
+
+        if (!confirmed || !canUseBackup()) return;
+
+        trashToolBusy = true;
+        updateTrashActions();
+        setTrashMessage("Đang xử lý...");
+
+        let done = 0;
+        let message = "";
+
+        try {
+          // Đọc lại để dùng bản mới nhất và bỏ qua dòng đã bị xóa ở nơi khác.
+          const chosenIds = new Set(chosen.map((item) => item.id));
+          const latest = (await fetchTrashItems(accountId, view)).filter((item) => chosenIds.has(item.id));
+
+          // Mỗi giao dịch tối đa 2 writes, batch tối đa 500.
+          for (let i = 0; i < latest.length; i += 200) {
+            const chunk = latest.slice(i, i + 200);
+            const batch = writeBatch(db);
+
+            chunk.forEach((item) => {
+              const liveRef = doc(db, "accounts", accountId, "transactions", item.id);
+              const trashRef = doc(db, "accounts", accountId, "trash", item.id);
+
+              if (action === "trash") {
+                batch.set(trashRef, { data: item.data, deletedAt: serverTimestamp(), deletedByName: currentAccountName });
+                batch.delete(liveRef);
+              } else if (action === "restore") {
+                batch.set(liveRef, item.data);
+                batch.delete(trashRef);
+              } else {
+                batch.delete(trashRef);
+              }
+            });
+
+            await batch.commit();
+            done += chunk.length;
+          }
+
+          message = { trash: "Đã chuyển vào thùng rác ", restore: "Đã khôi phục ", purge: "Đã xóa vĩnh viễn " }[action] + done + " giao dịch.";
+        } catch (error) {
+          console.error("Trash action error:", error);
+          message = "Có lỗi sau khi xử lý " + done + " giao dịch. " + (error.message || "");
+        } finally {
+          trashToolBusy = false;
+        }
+
+        await window.loadTrashTool(message);
+      };
+
+      window.reloadTrashTool = () => {
+        window.resetTrashTool();
+        void window.loadTrashTool();
+      };
+
+      window.resetTrashTool = () => {
+        trashEl("trashFrom").value = "";
+        trashEl("trashTo").value = "";
+        clearTrashTool();
+      };
+
       async function renderAdminAccountSettings() {
         const card = document.getElementById("adminAccountSettingsCard");
         const list = document.getElementById("adminAccountList");
@@ -4768,6 +5264,7 @@
           }
 
           message.textContent = "";
+          renderBackupAccountOptions();
 
           const formatAccountDate = (timestamp) => {
             if (!timestamp?.toDate) return "-";
@@ -5455,6 +5952,7 @@
       }
 
       function clearSensitiveUI() {
+        window.resetTrashTool();
         transactions = [];
         accountCategories = [];
 
@@ -6223,6 +6721,27 @@
 
         return `Đến ${formatDate(to)}`;
       }
+
+      // Tab để mở qua ngày mới: quay lại thì "Đến ngày" tự nhảy sang hôm nay.
+      let lastSeenDay = getToday();
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState !== "visible" || lastSeenDay === getToday()) return;
+
+        lastSeenDay = getToday();
+
+        ["dashboardFilterTo", "filterTo", "trashTo"].forEach((id) => {
+          const input = document.getElementById(id);
+          if (input?.value) input.value = lastSeenDay;
+        });
+
+        updateDashboardDateLabels();
+
+        if (isAppUnlocked) {
+          renderEverything();
+          renderTrashTool();
+        }
+      });
 
       async function applySharedDateFilter(source) {
         let from = "";
