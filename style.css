@@ -3631,33 +3631,274 @@
       .ml-ic.red {
         color: var(--expense);
       }
-@media (max-width: 760px) {
-  .m-tx td:nth-child(7) .actions {
-    justify-content: flex-end;
-  }
-}
-@supports (-webkit-touch-callout: none) {
-  input[type="date"],
-  input[type="month"],
-  input[type="datetime-local"],
-  input[type="time"] {
-    -webkit-appearance: none;
-    appearance: none;
-    display: block;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    min-height: 44px;
-  }
-  input::-webkit-date-and-time-value {
-    min-height: 1.5em;
-    margin: 0;
-    text-align: left;
-  }
-}
-.sidebar .firebase-status {
-  position: static;
-  margin-top: 8px;
-  text-align: center;
-  box-shadow: none;
-}
+
+      /* Mobile: tiền, nguồn tiền và nút Edit/Delete luôn sát phải */
+      @media (max-width: 760px) {
+        .m-tx td:nth-child(7) .actions {
+          justify-content: flex-end;
+        }
+      }
+
+      /* Safari trên iPhone / iPad: không cho ô ngày giờ tràn khỏi khung */
+      @supports (-webkit-touch-callout: none) {
+        input[type="date"],
+        input[type="month"],
+        input[type="datetime-local"],
+        input[type="time"] {
+          -webkit-appearance: none;
+          appearance: none;
+          display: block;
+          width: 100%;
+          min-width: 0;
+          max-width: 100%;
+          min-height: 44px;
+        }
+        input::-webkit-date-and-time-value {
+          min-height: 1.5em;
+          margin: 0;
+          text-align: left;
+        }
+      }
+
+      /* Trạng thái Firebase nằm trong thanh bên, không che nội dung */
+      .sidebar .firebase-status {
+        position: static;
+        margin-top: 8px;
+        text-align: center;
+        box-shadow: none;
+      }
+
+      /* ============================================================
+         LIQUID GLASS (mô phỏng). Muốn về giao diện cũ: xoá từ đây đến cuối file.
+         ============================================================ */
+      :root {
+        --card: rgba(255, 255, 255, 0.58);
+        --border: rgba(30, 58, 138, 0.14);
+        --primary-soft: rgba(59, 111, 224, 0.13);
+        --glass-strong: rgba(246, 249, 255, 0.78);
+        --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.85),
+          inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+        --glass-blur: blur(24px) saturate(180%);
+        --shadow: 0 10px 34px rgba(15, 35, 80, 0.12);
+      }
+      body.dark {
+        --card: rgba(255, 255, 255, 0.065);
+        --border: rgba(255, 255, 255, 0.14);
+        --primary-soft: rgba(143, 180, 255, 0.16);
+        --glass-strong: rgba(17, 30, 60, 0.72);
+        --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.2),
+          inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+        --shadow: 0 10px 34px rgba(0, 0, 0, 0.35);
+      }
+
+      /* Nền có mảng màu để lớp kính có thứ để phản chiếu */
+      body {
+        background: transparent;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+          radial-gradient(60vmax 50vmax at 8% 0%, rgba(59, 130, 246, 0.34), transparent 70%),
+          radial-gradient(55vmax 50vmax at 100% 28%, rgba(139, 92, 246, 0.27), transparent 70%),
+          radial-gradient(60vmax 55vmax at 25% 100%, rgba(20, 184, 166, 0.22), transparent 70%),
+          var(--bg);
+      }
+
+      /* Thẻ, ô nhập, nút: kính trong, viền sáng, bo tròn hơn */
+      .card,
+      .rr-utility-card,
+      .rr-overview-kpi,
+      .m-cards tbody tr {
+        background-color: var(--card);
+        border-color: var(--border);
+        box-shadow: var(--glass-shine), var(--shadow);
+      }
+      .card {
+        border-radius: 22px;
+      }
+      .m-cards tbody tr {
+        border-radius: 18px;
+      }
+      .primary-btn,
+      .secondary-btn,
+      .action-btn,
+      .theme-btn,
+      .nav-btn {
+        border-radius: 999px;
+        box-shadow: var(--glass-shine);
+      }
+      input:not([type="checkbox"]):not([type="radio"]),
+      select,
+      textarea {
+        border-radius: 14px;
+      }
+      select option {
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      /* Lớp nổi: làm mờ phần phía sau */
+      .sidebar,
+      body.dark .sidebar {
+        --card: rgba(255, 255, 255, 0.09);
+        --border: rgba(255, 255, 255, 0.16);
+        background: rgba(13, 32, 74, 0.66);
+        box-shadow: var(--glass-shine);
+      }
+      .m-bar,
+      .modal,
+      .app-dialog,
+      .rr-room-modal,
+      .app-lock-card,
+      .app-startup-card,
+      .account-menu {
+        background: var(--glass-strong);
+        border-color: var(--border);
+        box-shadow: var(--glass-shine), var(--shadow);
+      }
+      .sidebar,
+      .m-bar,
+      .modal,
+      .app-dialog,
+      .rr-room-modal,
+      .app-lock-card,
+      .app-startup-card,
+      .account-menu,
+      .admin-view-banner {
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        backdrop-filter: blur(24px) saturate(180%);
+      }
+      .sidebar .account-menu {
+        bottom: 164px;
+        background: #12285a;
+      }
+      .admin-view-banner {
+        background: rgba(245, 158, 11, 0.85);
+        box-shadow: var(--glass-shine);
+      }
+
+      /* Người bật "Giảm độ trong suốt" trên máy sẽ thấy nền đặc */
+      @media (prefers-reduced-transparency: reduce) {
+        :root {
+          --card: #ffffff;
+          --glass-strong: #f6f9ff;
+        }
+        body.dark {
+          --card: #0f2041;
+          --glass-strong: #0f2041;
+        }
+      }
+
+      /* ============================================================
+         CHUYỂN ĐỘNG KIỂU iOS. Muốn bỏ: xoá từ đây đến cuối khối.
+         ============================================================ */
+      @media (prefers-reduced-motion: no-preference) {
+        :root {
+          --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+          --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+        }
+        /* Trình duyệt mới: đường cong lò xo mượt hơn */
+        @supports (animation-timing-function: linear(0, 1)) {
+          :root {
+            --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%,
+              0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161,
+              1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%,
+              0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1);
+          }
+        }
+
+        /* Đổi trang: nổi nhẹ từ dưới lên */
+        .page.active {
+          animation: ios-page 0.42s var(--ease-ios) backwards;
+        }
+
+        /* Bấm vào thì lún xuống, thả ra thì nảy lại */
+        .primary-btn,
+        .secondary-btn,
+        .action-btn,
+        .theme-btn,
+        .nav-btn,
+        .m-bar button,
+        .account-menu button {
+          transition:
+            transform 0.45s var(--spring),
+            background-color 0.25s ease,
+            opacity 0.2s ease;
+          -webkit-tap-highlight-color: transparent;
+        }
+        .primary-btn:active,
+        .secondary-btn:active,
+        .action-btn:active,
+        .theme-btn:active,
+        .nav-btn:active,
+        .m-bar button:active,
+        .account-menu button:active {
+          transform: scale(0.94);
+          transition-duration: 0.1s;
+        }
+
+        /* Popup phóng ra có độ nảy */
+        .modal-backdrop.show,
+        .rr-room-modal-backdrop.show {
+          animation: ios-fade 0.3s ease backwards;
+        }
+        .modal-backdrop.show > *,
+        .rr-room-modal-backdrop.show > *,
+        .app-lock-card {
+          animation: ios-pop 0.55s var(--spring) backwards;
+        }
+        .account-menu:not([hidden]) {
+          transform-origin: bottom left;
+          animation: ios-pop 0.45s var(--spring) backwards;
+        }
+        .admin-view-banner:not([hidden]) {
+          animation: ios-drop 0.55s var(--spring) backwards;
+        }
+        details[open] > :not(summary) {
+          animation: ios-page 0.35s var(--ease-ios) backwards;
+        }
+
+        /* Đóng popup cũng mờ dần (trình duyệt không hỗ trợ thì đóng ngay như cũ) */
+        @supports (transition-behavior: allow-discrete) {
+          .modal-backdrop,
+          .rr-room-modal-backdrop {
+            opacity: 0;
+            transition:
+              opacity 0.22s ease,
+              display 0.22s allow-discrete;
+          }
+          .modal-backdrop.show,
+          .rr-room-modal-backdrop.show {
+            opacity: 1;
+          }
+        }
+
+        /* Thanh bên trượt mượt trên điện thoại */
+        @media (max-width: 760px) {
+          .sidebar {
+            transition:
+              transform 0.5s var(--ease-ios),
+              visibility 0.5s;
+          }
+          body.m-nav-open .m-backdrop {
+            animation: ios-fade 0.35s ease backwards;
+          }
+        }
+
+        @keyframes ios-fade {
+          from { opacity: 0; }
+        }
+        @keyframes ios-page {
+          from { opacity: 0; transform: translateY(14px) scale(0.985); }
+        }
+        @keyframes ios-pop {
+          from { opacity: 0; transform: translateY(24px) scale(0.9); }
+        }
+        @keyframes ios-drop {
+          from { opacity: 0; transform: translateY(-16px) scale(0.96); }
+        }
+      }
