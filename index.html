@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Money Log</title>
     <meta name="theme-color" content="#081226" />
-    <meta name="app-version" content="20261231-15" />
+    <meta name="app-version" content="20261231-17" />
     <script>
       // Có bản mới trên server thì tự tải lại, người dùng không cần xoá cache.
       (async () => {
@@ -21,7 +21,7 @@
         } catch {}
       })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261231-15" />
+    <link rel="stylesheet" href="style.css?v=20261231-17" />
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -142,7 +142,7 @@
         <section id="dashboardPage" class="page active">
           <div class="topbar">
             <div>
-              <div class="page-title">Tổng quan 👋</div>
+              <div class="page-title">📊 Tổng quan</div>
               <div class="page-subtitle">Tổng quan thu chi của bạn</div>
             </div>
             <div style="display: flex; gap: 10px; flex-wrap: wrap">
@@ -329,7 +329,7 @@
             <div data-feature="chart" class="card panel">
               <div class="panel-header">
                 <div>
-                  <div class="panel-title">Thu / Chi 7 ngày</div>
+                  <div class="panel-title">📊 Thu / Chi 7 ngày</div>
                   <div class="panel-subtitle">7 ngày gần nhất</div>
                 </div>
               </div>
@@ -341,7 +341,7 @@
             <div data-feature="categoryChart" class="card panel">
               <div class="panel-header">
                 <div>
-                  <div class="panel-title">Chi theo nhóm</div>
+                  <div class="panel-title">🏷️ Chi theo nhóm</div>
                   <div class="panel-subtitle" id="categoryDateRangeLabel">
                     Tháng hiện tại
                   </div>
@@ -377,7 +377,7 @@
           <div data-feature="recent" class="card panel">
             <div class="panel-header">
               <div>
-                <div class="panel-title">Giao dịch gần đây</div>
+                <div class="panel-title">💳 Giao dịch gần đây</div>
                 <div class="panel-subtitle">10 giao dịch mới nhất</div>
               </div>
               <button
@@ -394,7 +394,7 @@
         <section id="transactionsPage" class="page">
           <div class="topbar">
             <div>
-              <div class="page-title">Giao dịch</div>
+              <div class="page-title">💳 Giao dịch</div>
               <div class="page-subtitle">Xem và quản lý các giao dịch</div>
             </div>
             <div style="display: flex; gap: 10px; flex-wrap: wrap">
@@ -1173,7 +1173,7 @@
         <section id="settingsPage" class="page">
           <div class="topbar">
             <div>
-              <div class="page-title">Cài đặt ⚙️</div>
+              <div class="page-title">⚙️ Cài đặt</div>
               <div class="page-subtitle">
                 Quản lý bảo mật và cài đặt Money Log
               </div>
@@ -1775,7 +1775,7 @@
         aria-labelledby="modalTitle"
       >
         <div class="modal-header">
-          <div id="modalTitle" class="modal-title">Thêm giao dịch</div>
+          <div id="modalTitle" class="modal-title">＋ Thêm giao dịch</div>
           <button class="close-btn" onclick="closeModal()" aria-label="Đóng">
             ×
           </button>
@@ -1992,7 +1992,7 @@
         <div class="modal-header">
           <div>
             <div class="modal-title" id="roomPaymentModalTitle">
-              Ghi nhận thanh toán
+              💵 Ghi nhận thanh toán
             </div>
             <div
               id="roomPaymentModalSubtitle"
@@ -2107,7 +2107,7 @@
     <div id="roomPaymentDetailBackdrop" class="modal-backdrop">
       <div class="modal" style="max-width: 420px">
         <div class="modal-header">
-          <div class="modal-title">Chi tiết thanh toán</div>
+          <div class="modal-title">📋 Chi tiết thanh toán</div>
           <button class="close-btn" onclick="closeRoomPaymentDetail()">
             &times;
           </button>
@@ -2247,6 +2247,6 @@
         </div>
       </div>
     </div>
-    <script type="module" src="app.js?v=20261231-15"></script>
+    <script type="module" src="app.js?v=20261231-17"></script>
   </body>
 </html>

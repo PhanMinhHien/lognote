@@ -419,9 +419,9 @@
   const syncTitle = () => {
     const title = document.querySelector(".page.active .page-title");
     const passed = Boolean(title?.offsetHeight) && title.getBoundingClientRect().bottom < bar.getBoundingClientRect().bottom;
-    if (passed && small.dataset.text !== title.textContent) {
-      small.dataset.text = title.textContent;
-      small.textContent = title.textContent;
+    if (passed && small.dataset.text !== title.innerHTML) {
+      small.dataset.text = title.innerHTML;
+      small.innerHTML = title.innerHTML;
     }
     document.body.classList.toggle("ios-collapsed", passed);
     document.body.classList.toggle("ios-scrolled", window.scrollY > 4);
@@ -503,6 +503,7 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
+      
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -6289,7 +6290,7 @@
           if (!transaction) return;
 
           document.getElementById("transferModalTitle").textContent =
-            "Sửa chuyển tiền";
+            "✏️ Sửa chuyển tiền";
 
           document.getElementById("transferDate").value =
             transaction.date || "";
@@ -6772,7 +6773,7 @@
 
         currentTransactionType = transaction.type || "income";
 
-        document.getElementById("modalTitle").textContent = "Sửa giao dịch";
+        document.getElementById("modalTitle").textContent = "✏️ Sửa giao dịch";
 
         document.getElementById("transactionDate").value =
           transaction.date || "";
@@ -6851,7 +6852,7 @@
 
         currentTransactionType = "income";
 
-        document.getElementById("modalTitle").textContent = "Thêm giao dịch";
+        document.getElementById("modalTitle").textContent = "＋ Thêm giao dịch";
         document.getElementById("transactionFund").value = "personal";
         document.getElementById("transactionDate").value = getToday();
 
@@ -9219,10 +9220,10 @@
 
         document.getElementById("roomPaymentModalTitle").textContent =
           paymentMode === "edit"
-            ? "Điều chỉnh thanh toán"
+            ? "💵 Điều chỉnh thanh toán"
             : isFullPayment
-              ? "Thanh toán phần còn lại"
-              : "Ghi nhận thanh toán";
+              ? "💵 Thanh toán phần còn lại"
+              : "💵 Ghi nhận thanh toán";
 
         document.getElementById("roomPaymentModalSubtitle").textContent =
           `${room.name} · Tháng ${month}`;

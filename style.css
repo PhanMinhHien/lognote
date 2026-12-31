@@ -4148,3 +4148,15 @@
         background: #ef4444;
       }
 
+
+      /* Máy tính: dòng bảng phẳng, chỉ điện thoại mới hiển thị dạng thẻ */
+      @media (min-width: 761px) {
+        .m-cards tbody tr {
+          background-color: transparent;
+          border-radius: 0;
+          box-shadow: none;
+        }
+        .m-cards tbody tr:hover {
+          background-color: var(--primary-soft);
+        }
+      }
