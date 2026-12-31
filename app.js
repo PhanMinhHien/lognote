@@ -362,6 +362,112 @@
       })();
 
 ;
+// ===== GIAO DIỆN KIỂU iOS (chỉ phần hiển thị). Muốn bỏ: xoá từ đây đến hết khối. =====
+(() => {
+  const mobile = matchMedia("(max-width: 760px)");
+  const bar = document.querySelector(".m-bar");
+  if (!bar) return;
+
+  // 1. Thanh tab kính ở đáy, dùng lại đúng các nút của thanh bên
+  const tabs = [
+    ["dashboard", "📊", "Tổng quan"],
+    ["transactions", "💳", "Giao dịch"],
+    ["roomRent", "🏠", "Tiền phòng"],
+    ["settings", "⚙️", "Cài đặt"],
+  ];
+  const nav = document.createElement("nav");
+  nav.className = "ios-tabs";
+  nav.innerHTML =
+    '<span class="ios-pill"></span>' +
+    tabs
+      .map(([page, icon, label]) => `<button type="button" data-tab="${page}"><span>${icon}</span><small>${label}</small></button>`)
+      .join("");
+  document.querySelector(".app").append(nav);
+  nav.addEventListener("click", (e) => {
+    const button = e.target.closest("[data-tab]");
+    if (!button) return;
+    window.switchPage(button.dataset.tab);
+    window.scrollTo({ top: 0 });
+  });
+
+  const syncTabs = () => {
+    let count = 0;
+    let index = -1;
+    nav.querySelectorAll("[data-tab]").forEach((button) => {
+      const source = document.querySelector(`.sidebar .nav-btn[data-page="${button.dataset.tab}"]`);
+      const off = source?.classList.contains("feature-off") ?? false;
+      button.hidden = off;
+      const active = document.getElementById(button.dataset.tab + "Page")?.classList.contains("active");
+      button.classList.toggle("active", Boolean(active));
+      if (off) return;
+      if (active) index = count;
+      count += 1;
+    });
+    nav.style.setProperty("--count", count);
+    nav.style.setProperty("--index", Math.max(index, 0));
+    nav.classList.toggle("no-active", index < 0);
+  };
+
+  // 3. Tiêu đề lớn: cuộn qua thì thu vào thanh trên
+  const small = document.createElement("div");
+  small.className = "ios-small-title";
+  bar.append(small);
+  const syncTitle = () => {
+    const title = document.querySelector(".page.active .page-title");
+    const passed = Boolean(title?.offsetHeight) && title.getBoundingClientRect().bottom < bar.getBoundingClientRect().bottom;
+    if (passed && small.dataset.text !== title.textContent) {
+      small.dataset.text = title.textContent;
+      small.textContent = title.textContent;
+    }
+    document.body.classList.toggle("ios-collapsed", passed);
+    document.body.classList.toggle("ios-scrolled", window.scrollY > 4);
+  };
+  addEventListener("scroll", syncTitle, { passive: true });
+
+  const watcher = new MutationObserver(() => {
+    syncTabs();
+    syncTitle();
+  });
+  document
+    .querySelectorAll(".page, .sidebar .nav-btn")
+    .forEach((el) => watcher.observe(el, { attributes: true, attributeFilter: ["class"] }));
+  syncTabs();
+  syncTitle();
+
+  // 2. Vuốt phần đầu popup xuống để đóng
+  document.querySelectorAll(".modal-backdrop:not(#appDialogBackdrop), .rr-room-modal-backdrop").forEach((backdrop) => {
+    const sheet = backdrop.firstElementChild;
+    let start = null;
+    let distance = 0;
+    const reset = () => {
+      start = null;
+      distance = 0;
+      sheet.style.transition = "";
+      sheet.style.transform = "";
+    };
+    sheet.addEventListener("touchstart", (e) => {
+      const y = e.touches[0].clientY;
+      if (!mobile.matches || e.target.closest("button, input, select, textarea")) return;
+      if (y - sheet.getBoundingClientRect().top > 72) return;
+      start = y;
+    }, { passive: true });
+    sheet.addEventListener("touchmove", (e) => {
+      if (start === null) return;
+      e.preventDefault();
+      distance = Math.max(0, e.touches[0].clientY - start);
+      sheet.style.transition = "none";
+      sheet.style.transform = `translateY(${distance}px)`;
+    }, { passive: false });
+    sheet.addEventListener("touchend", () => {
+      const close = distance > 90;
+      reset();
+      if (close) sheet.querySelector(".close-btn, .rr-room-modal-close")?.click();
+    });
+    sheet.addEventListener("touchcancel", reset);
+  });
+})();
+
+;
       import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
 
       import {
@@ -383,8 +489,7 @@
         arrayRemove,
         deleteField,
       } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
-
-     const firebaseConfig = {
+const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -392,6 +497,7 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
+     
       let db = null;
       let transactions = [];
       let editingId = null;
