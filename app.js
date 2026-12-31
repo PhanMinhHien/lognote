@@ -503,7 +503,6 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
-      
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -10999,3 +10998,106 @@
 
       // Mở lại trang lần trước sau khi tải lại
       if (isAppUnlocked) restoreLastPage();
+
+;
+// ===== GIAO DỊCH GỘP THEO NGÀY (chỉ hiển thị). Muốn bỏ: xoá hết khối này và khối CSS cùng tên. =====
+// Đọc lại đúng các dòng bảng app đã vẽ; Sửa / Xóa bấm hộ nút gốc trong bảng.
+(() => {
+  const tbody = document.getElementById("transactionTableBody");
+  const card = tbody?.closest(".table-card");
+  if (!card) return;
+  const list = document.createElement("div");
+  list.className = "tx-days";
+  card.after(list);
+  card.classList.add("tx-source");
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const clean = (cell) => {
+    const text = cell.textContent.trim();
+    return text === "—" ? "" : text;
+  };
+  const money = (n) => (n > 0 ? "+" : n < 0 ? "-" : "") + Math.abs(n).toLocaleString("vi-VN") + " ₫";
+  const dayLabel = (date) => {
+    const fmt = (d) => d.toLocaleDateString("en-GB");
+    const now = new Date();
+    if (date === fmt(now)) return "Hôm nay, " + date.slice(0, 5);
+    now.setDate(now.getDate() - 1);
+    if (date === fmt(now)) return "Hôm qua, " + date.slice(0, 5);
+    return date;
+  };
+
+  function render() {
+    list.textContent = "";
+    const rows = [...tbody.rows];
+    if (rows.length === 1 && rows[0].cells.length === 1) {
+      list.append(el("div", "card tx-empty", rows[0].textContent.trim()));
+      return;
+    }
+    let day, group, totalNode, total;
+    rows.forEach((row) => {
+      const [date, type, category, source, note, amount, actions] = row.cells;
+      const badge = type.querySelector(".type-badge");
+      const kind = badge.classList.contains("income") ? "income" : badge.classList.contains("expense") ? "expense" : "transfer";
+
+      if (date.textContent.trim() !== day) {
+        day = date.textContent.trim();
+        total = 0;
+        const head = el("div", "tx-day-head");
+        totalNode = el("span", "");
+        head.append(el("span", "", dayLabel(day)), totalNode);
+        group = el("div", "card tx-group");
+        list.append(head, group);
+      }
+      const value = Number(amount.textContent.replace(/[^\d]/g, ""));
+      if (kind === "income") total += value;
+      if (kind === "expense") total -= value;
+      totalNode.textContent = total ? money(total) : "";
+
+      const fallback = { income: "Thu tiền", expense: "Chi tiền", transfer: "Chuyển tiền" }[kind];
+      const title = clean(note) || (kind !== "transfer" && clean(category)) || fallback;
+      const sub = el("div", "tx-sub");
+      sub.append(...source.querySelector(".category-badge").cloneNode(true).childNodes);
+      if (clean(note) && kind !== "transfer" && clean(category)) sub.append(" · " + clean(category));
+
+      const item = el("div", "tx-item " + kind);
+      const main = el("button", "tx-main");
+      main.type = "button";
+      main.setAttribute("aria-expanded", "false");
+      const text = el("span", "tx-text");
+      text.append(el("span", "tx-title", title), sub);
+      const sign = kind === "income" ? "+" : kind === "expense" ? "-" : "";
+      main.append(
+        el("span", "tx-icon", { income: "↙", expense: "↗", transfer: "⇄" }[kind]),
+        text,
+        el("span", "tx-amount", sign + value.toLocaleString("vi-VN") + " ₫"),
+        el("span", "tx-more", "⋯"),
+      );
+
+      const tools = el("div", "tx-tools");
+      tools.hidden = true;
+      actions.querySelectorAll("button").forEach((original) => {
+        const copy = el("button", original.className, original.textContent);
+        copy.type = "button";
+        copy.addEventListener("click", () => original.click());
+        tools.append(copy);
+      });
+      main.addEventListener("click", () => {
+        const open = tools.hidden;
+        list.querySelectorAll(".tx-tools").forEach((t) => (t.hidden = true));
+        list.querySelectorAll(".tx-main").forEach((b) => b.setAttribute("aria-expanded", "false"));
+        tools.hidden = !open;
+        main.setAttribute("aria-expanded", String(open));
+      });
+      item.append(main, tools);
+      group.append(item);
+    });
+  }
+
+  new MutationObserver(render).observe(tbody, { childList: true });
+  render();
+})();

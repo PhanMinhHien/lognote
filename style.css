@@ -4160,3 +4160,106 @@
           background-color: var(--primary-soft);
         }
       }
+
+      /* ===== GIAO DỊCH GỘP THEO NGÀY ===== */
+      .tx-source {
+        display: none;
+      }
+      .tx-day-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 8px 6px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .tx-group {
+        padding: 0 14px;
+      }
+      .tx-empty {
+        padding: 24px;
+        margin-top: 12px;
+        text-align: center;
+        color: var(--muted);
+      }
+      .tx-item + .tx-item {
+        border-top: 1px solid var(--border);
+      }
+      .tx-main {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 12px 0;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .tx-icon {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--primary-soft);
+        font-weight: 700;
+      }
+      .tx-item.income .tx-icon {
+        background: var(--income-bg);
+        color: var(--income);
+      }
+      .tx-item.expense .tx-icon {
+        background: var(--expense-bg);
+        color: var(--expense);
+      }
+      .tx-text {
+        flex: 1;
+        min-width: 0;
+      }
+      .tx-title {
+        display: block;
+        font-size: 15px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .tx-sub {
+        margin-top: 2px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .tx-amount {
+        flex: none;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+      .tx-item.income .tx-amount {
+        color: var(--income);
+      }
+      .tx-item.expense .tx-amount {
+        color: var(--expense);
+      }
+      .tx-more {
+        flex: none;
+        color: var(--muted);
+        font-size: 18px;
+      }
+      .tx-tools {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding-bottom: 12px;
+      }
+      .tx-tools[hidden] {
+        display: none;
+      }
+      .tx-tools .action-btn {
+        min-width: 72px;
+        padding: 8px 14px;
+      }
