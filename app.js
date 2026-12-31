@@ -383,8 +383,7 @@
         arrayRemove,
         deleteField,
       } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
-
-      const firebaseConfig = {
+const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -392,6 +391,7 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
+     
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -3519,9 +3519,21 @@
           return;
         }
 
-        await loadAccounts();
-        if (!isAppUnlocked) return;
+        // Hiện ngay danh sách đã có, rồi cập nhật lại ở nền
+        const hadAccounts = accounts.length > 0;
+        if (hadAccounts) {
+          renderAccountMenu(menu);
+          menu.hidden = false;
+        }
 
+        await loadAccounts();
+        if (!isAppUnlocked || (hadAccounts && menu.hidden)) return;
+
+        renderAccountMenu(menu);
+        menu.hidden = false;
+      };
+
+      function renderAccountMenu(menu) {
         menu.innerHTML = accounts
           .map(
             (account) => `
@@ -3532,8 +3544,7 @@
               </button>`,
           )
           .join("");
-        menu.hidden = false;
-      };
+      }
 
       async function quickSwitchAccount(accountId) {
         closeAccountMenu();
@@ -3581,17 +3592,21 @@
             localStorage.setItem(lastPageKey(), page);
           } catch (_) {}
 
-          const lockDoc = await getDoc(getAccountLockRef());
+          updateCurrentAccountButton();
+          setFirebaseStatus("● Đang chuyển Account...", "");
+
+          const [lockDoc] = await Promise.all([
+            getDoc(getAccountLockRef()),
+            loadAccountCategories(),
+            loadAccountBanks(),
+            loadSharedDateFilter(),
+          ]);
           lockPasswordHash = lockDoc.exists()
             ? lockDoc.data().passwordHash || null
             : null;
           lockConfigExists = Boolean(lockPasswordHash);
           isSettingUpPassword = false;
-
-          await loadAccountCategories();
-          await loadAccountBanks();
           refreshCategoryUI();
-          await loadSharedDateFilter();
 
           updateSettingsAccountName();
           updateCurrentAccountButton();
