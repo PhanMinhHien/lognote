@@ -1215,7 +1215,7 @@
           tbody
           tr[data-admin-account-row]
           td:nth-child(2)::before {
-          content: "Role: ";
+          content: "Vai trò: ";
           color: var(--muted);
           font-weight: 500;
         }
@@ -1232,14 +1232,14 @@
           tbody
           tr[data-admin-account-row]
           td:nth-child(4)::before {
-          content: "Created: ";
+          content: "Ngày tạo: ";
         }
 
         .admin-account-table
           tbody
           tr[data-admin-account-row]
           td:nth-child(5)::before {
-          content: "Login: ";
+          content: "Đăng nhập: ";
         }
 
         .admin-account-action-btn {
@@ -4120,3 +4120,31 @@
           animation: none !important;
         }
       }
+
+      /* Nhãn tiếng Việt dài hơn: không ngắt giữa chừng trên thẻ tài khoản */
+      .admin-account-current,
+      .admin-account-status,
+      .admin-account-role {
+        white-space: nowrap;
+      }
+      @media (max-width: 760px) {
+        .admin-account-table tbody tr[data-admin-account-row] td:nth-child(2),
+        .admin-account-table tbody tr[data-admin-account-row] td:nth-child(3) {
+          padding-inline: 8px !important;
+          font-size: 12px;
+          white-space: nowrap;
+        }
+      }
+
+      /* Chấm đỏ thông báo chưa đọc trên thanh tab */
+      .ios-tabs button.has-unread::after {
+        content: "";
+        position: absolute;
+        top: 6px;
+        left: calc(50% + 8px);
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ef4444;
+      }
+

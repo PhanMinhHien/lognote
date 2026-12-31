@@ -119,7 +119,7 @@
           const from = $("#dashboardFilterFrom").value,
             to = $("#dashboardFilterTo").value;
           const text = !mobile.matches
-            ? "Áp dụng cho Dashboard và Transactions"
+            ? "Áp dụng cho Tổng quan và Giao dịch"
             : from || to
               ? `${short(from)} – ${short(to)}`
               : "Tất cả thời gian";
@@ -373,6 +373,7 @@
     ["dashboard", "📊", "Tổng quan"],
     ["transactions", "💳", "Giao dịch"],
     ["roomRent", "🏠", "Tiền phòng"],
+    ["notifications", "🔔", "Thông báo"],
     ["settings", "⚙️", "Cài đặt"],
   ];
   const nav = document.createElement("nav");
@@ -395,7 +396,7 @@
     let index = -1;
     nav.querySelectorAll("[data-tab]").forEach((button) => {
       const source = document.querySelector(`.sidebar .nav-btn[data-page="${button.dataset.tab}"]`);
-      const off = source?.classList.contains("feature-off") ?? false;
+      const off = !source || source.classList.contains("feature-off") || source.style.display === "none";
       button.hidden = off;
       const active = document.getElementById(button.dataset.tab + "Page")?.classList.contains("active");
       button.classList.toggle("active", Boolean(active));
@@ -403,6 +404,9 @@
       if (active) index = count;
       count += 1;
     });
+    // Chấm đỏ khi có thông báo chưa đọc, giống nút trong menu
+    const badge = document.getElementById("adminNotificationBadge");
+    nav.querySelector('[data-tab="notifications"]').classList.toggle("has-unread", badge.style.display !== "none");
     nav.style.setProperty("--count", count);
     nav.style.setProperty("--index", Math.max(index, 0));
     nav.classList.toggle("no-active", index < 0);
@@ -430,7 +434,8 @@
   });
   document
     .querySelectorAll(".page, .sidebar .nav-btn")
-    .forEach((el) => watcher.observe(el, { attributes: true, attributeFilter: ["class"] }));
+    .forEach((el) => watcher.observe(el, { attributes: true, attributeFilter: ["class", "style"] }));
+  watcher.observe(document.getElementById("adminNotificationBadge"), { attributes: true, attributeFilter: ["style"] });
   syncTabs();
   syncTitle();
 
@@ -489,7 +494,8 @@
         arrayRemove,
         deleteField,
       } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
-const firebaseConfig = {
+
+     const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -497,7 +503,6 @@ const firebaseConfig = {
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
-     
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -706,7 +711,7 @@ const firebaseConfig = {
 
       function getAccountTransactionsRef() {
         if (!db || !currentAccountId) {
-          throw new Error("Chưa chọn Account.");
+          throw new Error("Chưa chọn tài khoản.");
         }
 
         return collection(db, "accounts", currentAccountId, "transactions");
@@ -714,7 +719,7 @@ const firebaseConfig = {
 
       function getAccountTransactionRef(id) {
         if (!db || !currentAccountId) {
-          throw new Error("Chưa chọn Account.");
+          throw new Error("Chưa chọn tài khoản.");
         }
 
         return doc(db, "accounts", currentAccountId, "transactions", id);
@@ -722,7 +727,7 @@ const firebaseConfig = {
 
       function getAccountLockRef() {
         if (!db || !currentAccountId) {
-          throw new Error("Chưa chọn Account.");
+          throw new Error("Chưa chọn tài khoản.");
         }
 
         return doc(db, "accounts", currentAccountId, "settings", "appLock");
@@ -747,7 +752,7 @@ const firebaseConfig = {
         });
 
       function getAccountBanksRef() {
-        if (!db || !currentAccountId) throw new Error("Chưa chọn Account.");
+        if (!db || !currentAccountId) throw new Error("Chưa chọn tài khoản.");
         return doc(db, "accounts", currentAccountId, "settings", "banks");
       }
 
@@ -1019,7 +1024,7 @@ const firebaseConfig = {
 
       function getAccountCategoriesRef() {
         if (!db || !currentAccountId) {
-          throw new Error("Chưa chọn Account.");
+          throw new Error("Chưa chọn tài khoản.");
         }
 
         return doc(db, "accounts", currentAccountId, "settings", "categories");
@@ -1264,7 +1269,7 @@ const firebaseConfig = {
         if (!accountCategories.length) {
           list.innerHTML = `
       <div class="empty-state">
-        Chưa có Category nào.
+        Chưa có danh mục nào.
       </div>
     `;
 
@@ -1338,8 +1343,8 @@ const firebaseConfig = {
 
         if (!name) {
           await window.showAppDialog({
-            title: "Thiếu tên Category",
-            message: "Vui lòng nhập tên Category.",
+            title: "Thiếu tên danh mục",
+            message: "Vui lòng nhập tên danh mục.",
             type: "warning",
           });
 
@@ -1353,8 +1358,8 @@ const firebaseConfig = {
 
         if (exists) {
           await window.showAppDialog({
-            title: "Category đã tồn tại",
-            message: `Category "${name}" đã tồn tại trong Account này.`,
+            title: "Danh mục đã tồn tại",
+            message: `Danh mục "${name}" đã tồn tại trong tài khoản này.`,
             type: "warning",
           });
 
@@ -1375,15 +1380,15 @@ const firebaseConfig = {
           refreshCategoryUI();
 
           await window.showAppDialog({
-            title: "Đã thêm Category",
-            message: `Category "${name}" đã được thêm.`,
+            title: "Đã thêm danh mục",
+            message: `Danh mục "${name}" đã được thêm.`,
             type: "success",
           });
         } catch (error) {
           console.error("Add category error:", error);
 
           await window.showAppDialog({
-            title: "Không thể thêm Category",
+            title: "Không thể thêm danh mục",
             message: error.message || "Lỗi không xác định.",
             type: "error",
           });
@@ -1490,8 +1495,8 @@ const firebaseConfig = {
 
           if (!name) {
             await window.showAppDialog({
-              title: "Tên Category không hợp lệ",
-              message: "Tên Category không được để trống.",
+              title: "Tên danh mục không hợp lệ",
+              message: "Tên danh mục không được để trống.",
               type: "warning",
             });
 
@@ -1507,8 +1512,8 @@ const firebaseConfig = {
 
           if (duplicate) {
             await window.showAppDialog({
-              title: "Category đã tồn tại",
-              message: `Category "${name}" đã tồn tại.`,
+              title: "Danh mục đã tồn tại",
+              message: `Danh mục "${name}" đã tồn tại.`,
               type: "warning",
             });
 
@@ -1535,7 +1540,7 @@ const firebaseConfig = {
             // Render lại Dashboard
             renderDashboard();
             await window.showAppDialog({
-              title: "Đã cập nhật Category",
+              title: "Đã cập nhật danh mục",
               message: `"${oldName}" → "${name}"`,
               type: "success",
             });
@@ -1543,7 +1548,7 @@ const firebaseConfig = {
             console.error("Edit category error:", error);
 
             await window.showAppDialog({
-              title: "Không thể sửa Category",
+              title: "Không thể sửa danh mục",
               message: error.message || "Lỗi không xác định.",
               type: "error",
             });
@@ -1603,7 +1608,7 @@ const firebaseConfig = {
         if (accountCategories.length <= 1) {
           await window.showAppDialog({
             title: "Không thể xóa",
-            message: "Account phải có ít nhất 1 Category.",
+            message: "Tài khoản phải có ít nhất 1 danh mục.",
             type: "warning",
           });
 
@@ -1617,13 +1622,13 @@ const firebaseConfig = {
         if (!category) return;
 
         const confirmed = await window.showAppDialog({
-          title: "Xóa Category?",
+          title: "Xóa danh mục?",
           message:
-            `Bạn có chắc muốn xóa Category "${category.name}"?\n\n` +
+            `Bạn có chắc muốn xóa danh mục "${category.name}"?\n\n` +
             "Các giao dịch cũ sẽ không bị xóa.",
           type: "danger",
           confirm: true,
-          confirmText: "Xóa Category",
+          confirmText: "Xóa danh mục",
           cancelText: "Hủy",
         });
 
@@ -1647,15 +1652,15 @@ const firebaseConfig = {
           renderDashboard();
 
           await window.showAppDialog({
-            title: "Đã xóa Category",
-            message: `Category "${category.name}" đã được xóa.`,
+            title: "Đã xóa danh mục",
+            message: `Danh mục "${category.name}" đã được xóa.`,
             type: "success",
           });
         } catch (error) {
           console.error("Delete category error:", error);
 
           await window.showAppDialog({
-            title: "Không thể xóa Category",
+            title: "Không thể xóa danh mục",
             message: error.message || "Lỗi không xác định.",
             type: "error",
           });
@@ -1683,7 +1688,7 @@ const firebaseConfig = {
           return;
         }
 
-        button.textContent = "👤 " + (currentAccountName || "Account") + " ▾";
+        button.textContent = "👤 " + (currentAccountName || "Tài khoản") + " ▾";
       }
 
       function showAccountScreen(adminMode = false) {
@@ -1728,7 +1733,7 @@ const firebaseConfig = {
           await loadAccounts();
           renderAccountList();
 
-          setFirebaseStatus("● Chọn Account", "");
+          setFirebaseStatus("● Chọn tài khoản", "");
 
           // Chỉ hiện màn hình khi mọi thứ đã sẵn sàng
           showAccountScreen(false);
@@ -1736,7 +1741,7 @@ const firebaseConfig = {
           console.error("Back to account selection error:", error);
 
           document.getElementById("lockError").textContent =
-            "Không thể tải danh sách Account. Vui lòng thử lại.";
+            "Không thể tải danh sách tài khoản. Vui lòng thử lại.";
         } finally {
           lockActionInProgress = false;
         }
@@ -1807,7 +1812,7 @@ const firebaseConfig = {
         if (!accounts.length) {
           container.innerHTML = `
       <div class="empty-state">
-        Chưa có Account nào.
+        Chưa có tài khoản nào.
       </div>
     `;
           return;
@@ -1816,7 +1821,7 @@ const firebaseConfig = {
         container.innerHTML = accounts
           .map((account) => {
             const safeId = escapeHtml(account.id);
-            const safeName = escapeHtml(account.name || "Unnamed Account");
+            const safeName = escapeHtml(account.name || "Tài khoản chưa đặt tên");
 
             return `
         <button
@@ -1883,7 +1888,7 @@ const firebaseConfig = {
         trashSelect.innerHTML = accounts
           .map(
             (account) =>
-              `<option value="${escapeHtml(account.id)}">${escapeHtml(account.name || "Unnamed Account")}</option>`,
+              `<option value="${escapeHtml(account.id)}">${escapeHtml(account.name || "Tài khoản chưa đặt tên")}</option>`,
           )
           .join("");
         if (accounts.some((account) => account.id === trashSelected))
@@ -1893,7 +1898,7 @@ const firebaseConfig = {
         select.innerHTML = accounts
           .map(
             (account) =>
-              `<option value="${escapeHtml(account.id)}">${escapeHtml(account.name || "Unnamed Account")}</option>`,
+              `<option value="${escapeHtml(account.id)}">${escapeHtml(account.name || "Tài khoản chưa đặt tên")}</option>`,
           )
           .join("");
 
@@ -1956,7 +1961,7 @@ const firebaseConfig = {
             version: 1,
             createdAt: new Date().toISOString(),
             accountId: account.id,
-            accountName: account.name || "Account",
+            accountName: account.name || "Tài khoản",
             collections: {},
             settings: {},
           };
@@ -2064,22 +2069,22 @@ const firebaseConfig = {
 
         try {
           const backup = parseBackupFile(await file.text());
-          const targetName = account.name || "Account";
+          const targetName = account.name || "Tài khoản";
 
           const confirmed = await window.showAppDialog({
             title: "Khôi phục dữ liệu?",
             message:
-              "File của Account: " +
+              "File của tài khoản: " +
               backup.accountName +
               "\nNgày sao lưu: " +
               new Date(backup.createdAt).toLocaleString("vi-VN") +
               "\nNội dung: " +
               describeBackup(backup) +
-              "\n\nKhôi phục vào Account: " +
+              "\n\nKhôi phục vào tài khoản: " +
               targetName +
               (account.id === backup.accountId
                 ? ""
-                : "\n\n⚠️ CHÚ Ý: file này được sao lưu từ một Account KHÁC.") +
+                : "\n\n⚠️ CHÚ Ý: file này được sao lưu từ một tài khoản KHÁC.") +
               "\n\nDữ liệu trùng sẽ bị ghi đè bằng bản trong file. Dữ liệu thêm sau ngày sao lưu vẫn được giữ.",
             type: "warning",
             confirm: true,
@@ -2383,7 +2388,7 @@ const firebaseConfig = {
             );
           trashToolLoaded = {
             accountId: account.id,
-            accountName: account.name || "Account",
+            accountName: account.name || "Tài khoản",
             view,
             banks,
             categories: normalizeCategories(categories),
@@ -2439,7 +2444,7 @@ const firebaseConfig = {
             !password ||
             (await hashPassword(password)) !== lockPasswordHash
           ) {
-            setTrashMessage("Mật khẩu App Lock của Admin không đúng.");
+            setTrashMessage("Mật khẩu khóa ứng dụng của Admin không đúng.");
             return;
           }
         }
@@ -2459,7 +2464,7 @@ const firebaseConfig = {
         const confirmed = await window.showAppDialog({
           title,
           message:
-            "Account: " +
+            "Tài khoản: " +
             accountName +
             "\nSố giao dịch: " +
             chosen.length +
@@ -2588,7 +2593,7 @@ const firebaseConfig = {
         ["amount", "Số tiền"],
         ["source", "Nguồn tiền"],
         ["to", "Chuyển đến"],
-        ["category", "Category"],
+        ["category", "Danh mục"],
         ["fund", "Quỹ"],
         ["note", "Ghi chú"],
       ];
@@ -3286,7 +3291,7 @@ const firebaseConfig = {
         const confirmed = await window.showAppDialog({
           title: "Lưu thay đổi hàng loạt?",
           message:
-            "Account: " +
+            "Tài khoản: " +
             accountName +
             "\nSố dòng: " +
             rows.length +
@@ -3645,7 +3650,7 @@ const firebaseConfig = {
             (account) => `
               <button type="button" data-switch="${escapeHtml(account.id)}"
                 ${account.id === currentAccountId ? 'aria-current="true"' : ""}>
-                <span>${escapeHtml(account.name || "Account")}</span>
+                <span>${escapeHtml(account.name || "Tài khoản")}</span>
                 <small>${account.id === currentAccountId ? "✓ Đang mở" : account.role === "admin" ? "Admin" : ""}</small>
               </button>`,
           )
@@ -3692,7 +3697,7 @@ const firebaseConfig = {
           clearSensitiveUI();
 
           currentAccountId = account.id;
-          currentAccountName = account.name || "Account";
+          currentAccountName = account.name || "Tài khoản";
           currentAccountRole = account.role === "admin" ? "admin" : "user";
           localStorage.setItem(SELECTED_ACCOUNT_KEY, currentAccountId);
           try {
@@ -3700,7 +3705,7 @@ const firebaseConfig = {
           } catch (_) {}
 
           updateCurrentAccountButton();
-          setFirebaseStatus("● Đang chuyển Account...", "");
+          setFirebaseStatus("● Đang chuyển tài khoản...", "");
 
           const [lockDoc] = await Promise.all([
             getDoc(getAccountLockRef()),
@@ -3723,7 +3728,7 @@ const firebaseConfig = {
           await startRealtimeListener();
           startAdminNotificationListener();
           await loadRoomRentData();
-          setFirebaseStatus("● Firebase connected", "ok");
+          setFirebaseStatus("● Đã kết nối Firebase", "ok");
         } catch (error) {
           console.error("Quick switch error:", error);
           failed = true;
@@ -3734,7 +3739,7 @@ const firebaseConfig = {
         if (failed) {
           await window.lockApp();
           await window.showAppDialog({
-            title: "Không thể chuyển Account",
+            title: "Không thể chuyển tài khoản",
             message: "Vui lòng mở khóa lại.",
             type: "error",
           });
@@ -3759,7 +3764,7 @@ const firebaseConfig = {
 
       // [key, tên hiển thị, vị trí, chỉ dành cho Admin]
       const FEATURES = [
-        ["transactions", "Menu Transactions", "Menu bên trái → Transactions"],
+        ["transactions", "Menu Giao dịch", "Menu bên trái → Giao dịch"],
         [
           "roomRent",
           "Menu Quản lý tiền phòng",
@@ -3774,58 +3779,58 @@ const firebaseConfig = {
         [
           "transfer",
           "Nút ↔ Chuyển tiền",
-          "Góc trên trang Dashboard và Transactions",
+          "Góc trên trang Tổng quan và Giao dịch",
         ],
         [
           "addTransaction",
           "Nút + Giao dịch",
-          "Góc trên trang Dashboard và Transactions",
+          "Góc trên trang Tổng quan và Giao dịch",
         ],
-        ["kpiBalance", "Thẻ Số dư", "Dashboard → hàng thẻ tổng quan đầu trang"],
+        ["kpiBalance", "Thẻ Số dư", "Tổng quan → hàng thẻ tổng quan đầu trang"],
         [
           "kpiIncome",
           "Thẻ Tổng thu",
-          "Dashboard → hàng thẻ tổng quan đầu trang",
+          "Tổng quan → hàng thẻ tổng quan đầu trang",
         ],
-        ["kpiRent", "Thẻ Tiền trọ", "Dashboard → hàng thẻ tổng quan đầu trang"],
+        ["kpiRent", "Thẻ Tiền trọ", "Tổng quan → hàng thẻ tổng quan đầu trang"],
         [
           "kpiExpense",
           "Thẻ Tổng chi",
-          "Dashboard → hàng thẻ tổng quan đầu trang",
+          "Tổng quan → hàng thẻ tổng quan đầu trang",
         ],
         [
           "kpiMonth",
           "Thẻ Chi tháng này",
-          "Dashboard → hàng thẻ tổng quan đầu trang",
+          "Tổng quan → hàng thẻ tổng quan đầu trang",
         ],
         [
           "dateFilter",
-          "Khoảng thời gian (Dashboard)",
-          "Dashboard → khung Từ ngày / Đến ngày",
+          "Khoảng thời gian (Tổng quan)",
+          "Tổng quan → khung Từ ngày / Đến ngày",
         ],
-        ["chart", "Biểu đồ Thu / Chi 7 ngày", "Dashboard → biểu đồ cột"],
+        ["chart", "Biểu đồ Thu / Chi 7 ngày", "Tổng quan → biểu đồ cột"],
         [
           "categoryChart",
           "Chi theo nhóm và nguồn tiền",
-          "Dashboard → khung bên cạnh biểu đồ",
+          "Tổng quan → khung bên cạnh biểu đồ",
         ],
-        ["recent", "Giao dịch gần đây", "Dashboard → danh sách cuối trang"],
-        ["categories", "Settings: Categories", "Settings → khung Categories"],
+        ["recent", "Giao dịch gần đây", "Tổng quan → danh sách cuối trang"],
+        ["categories", "Cài đặt: Danh mục", "Cài đặt → khung Danh mục"],
         [
           "password",
-          "Settings: Đổi mật khẩu",
-          "Settings → khung Đổi mật khẩu App Lock",
+          "Cài đặt: Đổi mật khẩu",
+          "Cài đặt → khung Đổi mật khẩu khóa ứng dụng",
         ],
         [
           "backup",
           "Admin: Sao lưu & Khôi phục",
-          "Settings → Quản lý Account → mục Sao lưu",
+          "Cài đặt → Quản lý tài khoản → mục Sao lưu",
           true,
         ],
         [
           "trash",
-          "Admin: Giao dịch của user",
-          "Settings → Quản lý Account → mục Giao dịch của user",
+          "Admin: Giao dịch của người dùng",
+          "Cài đặt → Quản lý tài khoản → mục Giao dịch của người dùng",
           true,
         ],
       ];
@@ -3870,7 +3875,7 @@ const firebaseConfig = {
         select.innerHTML = accounts
           .map(
             (account) =>
-              `<option value="${escapeHtml(account.id)}">${escapeHtml(account.name || "Unnamed Account")}${account.role === "admin" ? " (Admin)" : ""}</option>`,
+              `<option value="${escapeHtml(account.id)}">${escapeHtml(account.name || "Tài khoản chưa đặt tên")}${account.role === "admin" ? " (Admin)" : ""}</option>`,
           )
           .join("");
         if (accounts.some((account) => account.id === selected))
@@ -3916,11 +3921,11 @@ const firebaseConfig = {
 
         if (allUsers) {
           const confirmed = await window.showAppDialog({
-            title: "Áp dụng cho tất cả user?",
+            title: "Áp dụng cho tất cả người dùng?",
             message:
               "Cách hiển thị đang chọn sẽ được lưu cho " +
               targets.length +
-              " Account user.",
+              " tài khoản người dùng.",
             type: "warning",
             confirm: true,
             confirmText: "Áp dụng",
@@ -3954,7 +3959,7 @@ const firebaseConfig = {
           message.textContent =
             "Đã lưu cho " +
             (allUsers
-              ? targets.length + " Account user."
+              ? targets.length + " tài khoản người dùng."
               : targets[0].name + ".");
         } catch (error) {
           console.error("Save features error:", error);
@@ -3983,7 +3988,7 @@ const firebaseConfig = {
           return;
         }
 
-        message.textContent = "Đang tải danh sách Account...";
+        message.textContent = "Đang tải danh sách tài khoản...";
         list.innerHTML = "";
 
         try {
@@ -3997,7 +4002,7 @@ const firebaseConfig = {
           }
 
           if (!accounts.length) {
-            message.textContent = "Chưa có Account nào.";
+            message.textContent = "Chưa có tài khoản nào.";
             return;
           }
 
@@ -4016,12 +4021,12 @@ const firebaseConfig = {
         <table class="admin-account-table">
           <thead>
             <tr>
-              <th>Username</th>
-              <th>Role</th>
-              <th>Status</th>
-              <th>Created</th>
-              <th>Last Login</th>
-              <th>Action</th>
+              <th>Tên tài khoản</th>
+              <th>Vai trò</th>
+              <th>Trạng thái</th>
+              <th>Ngày tạo</th>
+              <th>Đăng nhập cuối</th>
+              <th>Thao tác</th>
             </tr>
           </thead>
 
@@ -4029,11 +4034,11 @@ const firebaseConfig = {
             ${accounts
               .map((account) => {
                 const id = escapeHtml(account.id);
-                const name = escapeHtml(account.name || "Unnamed Account");
+                const name = escapeHtml(account.name || "Tài khoản chưa đặt tên");
 
                 const role = account.role === "admin" ? "admin" : "user";
 
-                const roleText = role === "admin" ? "Admin" : "User";
+                const roleText = role === "admin" ? "Admin" : "Người dùng";
 
                 const isCurrent = account.id === currentAccountId;
 
@@ -4051,7 +4056,7 @@ const firebaseConfig = {
                         ${
                           isCurrent
                             ? `<span class="admin-account-current">
-                                (Current)
+                                (Đang dùng)
                               </span>`
                             : ""
                         }
@@ -4066,7 +4071,7 @@ const firebaseConfig = {
 
                     <td>
                       <span class="admin-account-status">
-                        active
+                        Đang hoạt động
                       </span>
                     </td>
 
@@ -4083,7 +4088,7 @@ const firebaseConfig = {
                         type="button"
                         class="admin-account-action-btn"
                         data-account-action="${id}"
-                        title="Quản lý Account"
+                        title="Quản lý tài khoản"
                       >
                         ⚙️
                       </button>
@@ -4102,7 +4107,7 @@ const firebaseConfig = {
                         <div class="admin-account-action-inner">
 
                           <div class="field">
-                            <label>Role</label>
+                            <label>Vai trò</label>
 
                             <select
                               data-account-role="${id}"
@@ -4111,7 +4116,7 @@ const firebaseConfig = {
                                 value="user"
                                 ${role === "user" ? "selected" : ""}
                               >
-                                User
+                                Người dùng
                               </option>
 
                               <option
@@ -4125,7 +4130,7 @@ const firebaseConfig = {
 
                           <div class="field">
                             <label>
-                              Mật khẩu App Lock mới
+                              Mật khẩu khóa ứng dụng mới
                             </label>
 
                             <input
@@ -4142,7 +4147,7 @@ const firebaseConfig = {
                             class="secondary-btn"
                             data-reset-account="${id}"
                           >
-                            🔑 Đặt lại App Lock
+                            🔑 Đặt lại khóa ứng dụng
                           </button>
 
                         </div>
@@ -4225,7 +4230,7 @@ const firebaseConfig = {
           console.error("Render admin account settings error:", error);
 
           message.textContent =
-            "Không thể tải danh sách Account.\n" +
+            "Không thể tải danh sách tài khoản.\n" +
             (error.message || "Lỗi không xác định.");
         }
       }
@@ -4255,7 +4260,7 @@ const firebaseConfig = {
           const account = accounts.find((item) => item.id === accountId);
 
           if (!account) {
-            throw new Error("Không tìm thấy Account.");
+            throw new Error("Không tìm thấy tài khoản.");
           }
 
           if (account.role === newRole) return;
@@ -4273,7 +4278,7 @@ const firebaseConfig = {
             await window.showAppDialog({
               title: "Không thể đổi role",
               message:
-                "Đây là Admin cuối cùng. Hãy cấp quyền Admin cho một Account khác trước.",
+                "Đây là Admin cuối cùng. Hãy cấp quyền Admin cho một tài khoản khác trước.",
               type: "warning",
             });
 
@@ -4284,10 +4289,10 @@ const firebaseConfig = {
           const confirmed = await window.showAppDialog({
             title: "Xác nhận đổi role",
             message:
-              'Bạn có chắc muốn đổi Account "' +
-              (account.name || "Unnamed Account") +
+              'Bạn có chắc muốn đổi tài khoản "' +
+              (account.name || "Tài khoản chưa đặt tên") +
               '" thành ' +
-              newRole.toUpperCase() +
+              (newRole === "admin" ? "Admin" : "Người dùng") +
               " không?",
             type: "warning",
             confirm: true,
@@ -4321,10 +4326,10 @@ const firebaseConfig = {
           await window.showAppDialog({
             title: "Cập nhật thành công",
             message:
-              'Role của Account "' +
-              (account.name || "Unnamed Account") +
+              'Vai trò của tài khoản "' +
+              (account.name || "Tài khoản chưa đặt tên") +
               '" đã được đổi thành ' +
-              newRole.toUpperCase() +
+              (newRole === "admin" ? "Admin" : "Người dùng") +
               ".",
             type: "success",
           });
@@ -4370,7 +4375,7 @@ const firebaseConfig = {
         if (newPassword.length < 4) {
           await window.showAppDialog({
             title: "Mật khẩu chưa hợp lệ",
-            message: "Mật khẩu App Lock mới phải có ít nhất 4 ký tự.",
+            message: "Mật khẩu khóa ứng dụng mới phải có ít nhất 4 ký tự.",
             type: "warning",
           });
           return;
@@ -4382,14 +4387,14 @@ const firebaseConfig = {
           const account = accounts.find((item) => item.id === accountId);
 
           if (!account) {
-            throw new Error("Không tìm thấy Account.");
+            throw new Error("Không tìm thấy tài khoản.");
           }
 
           const confirmed = await window.showAppDialog({
-            title: "Đặt lại App Lock?",
+            title: "Đặt lại khóa ứng dụng?",
             message:
-              'Bạn sẽ đặt mật khẩu App Lock mới cho Account "' +
-              (account.name || "Unnamed Account") +
+              'Bạn sẽ đặt mật khẩu khóa ứng dụng mới cho tài khoản "' +
+              (account.name || "Tài khoản chưa đặt tên") +
               '". Hãy đảm bảo bạn đã thông báo mật khẩu mới cho người sử dụng.',
             type: "warning",
             confirm: true,
@@ -4426,8 +4431,8 @@ const firebaseConfig = {
           await window.showAppDialog({
             title: "Đặt lại thành công",
             message:
-              'Mật khẩu App Lock của Account "' +
-              (account.name || "Unnamed Account") +
+              'Mật khẩu khóa ứng dụng của tài khoản "' +
+              (account.name || "Tài khoản chưa đặt tên") +
               '" đã được cập nhật.',
             type: "success",
           });
@@ -4467,12 +4472,12 @@ const firebaseConfig = {
         errorBox.textContent = "";
 
         if (!name) {
-          errorBox.textContent = "Vui lòng nhập tên Account.";
+          errorBox.textContent = "Vui lòng nhập tên tài khoản.";
           return;
         }
 
         if (password.length < 4) {
-          errorBox.textContent = "Mật khẩu App Lock cần có ít nhất 4 ký tự.";
+          errorBox.textContent = "Mật khẩu khóa ứng dụng cần có ít nhất 4 ký tự.";
           return;
         }
 
@@ -4512,19 +4517,19 @@ const firebaseConfig = {
           renderAccountList();
           await renderAdminAccountSettings();
           await window.showAppDialog({
-            title: "Tạo Account thành công",
+            title: "Tạo tài khoản thành công",
             message:
-              'Account "' +
+              'Tài khoản "' +
               name +
               '" đã được tạo.\n\n' +
-              "Account này là User và đã có App Lock.",
+              "Tài khoản này là Người dùng và đã có khóa ứng dụng.",
             type: "success",
           });
         } catch (error) {
           console.error("Create account error:", error);
 
           errorBox.textContent =
-            "Không thể tạo Account.\n" + (error.message || "");
+            "Không thể tạo tài khoản.\n" + (error.message || "");
         }
       };
 
@@ -4550,7 +4555,7 @@ const firebaseConfig = {
 
         try {
           currentAccountId = account.id;
-          currentAccountName = account.name || "Account";
+          currentAccountName = account.name || "Tài khoản";
           currentAccountRole = account.role === "admin" ? "admin" : "user";
           accountCategories = [];
           accountBanks = [];
@@ -4599,11 +4604,11 @@ const firebaseConfig = {
         screen.classList.remove("hidden");
 
         document.getElementById("lockTitle").textContent = setupMode
-          ? "Tạo App Lock"
+          ? "Tạo khóa ứng dụng"
           : "Money Log đang khóa";
 
         document.getElementById("lockDescription").textContent = setupMode
-          ? "Tạo mật khẩu để bảo vệ Account này."
+          ? "Tạo mật khẩu để bảo vệ tài khoản này."
           : "Nhập mật khẩu để tiếp tục xem dữ liệu thu chi.";
 
         document.getElementById("lockPassword").value = "";
@@ -4612,7 +4617,7 @@ const firebaseConfig = {
           typeof message === "string" ? message : "";
 
         document.getElementById("lockSubmitBtn").textContent = setupMode
-          ? "Tạo App Lock"
+          ? "Tạo khóa ứng dụng"
           : "Mở khóa";
 
         setTimeout(() => {
@@ -4983,7 +4988,7 @@ const firebaseConfig = {
             }
 
             const accountName = escapeHtml(
-              notification.accountName || "Account",
+              notification.accountName || "Tài khoản",
             );
 
             const sourceText = notification.source
@@ -5257,12 +5262,12 @@ const firebaseConfig = {
 
             renderEverything();
 
-            setFirebaseStatus("● Firebase connected", "ok");
+            setFirebaseStatus("● Đã kết nối Firebase", "ok");
           },
           (error) => {
             console.error("Firestore listener error:", error);
 
-            setFirebaseStatus("● Firestore error", "error");
+            setFirebaseStatus("● Lỗi Firestore", "error");
 
             window.showAppDialog({
               title: "Lỗi tải dữ liệu",
@@ -5413,7 +5418,7 @@ const firebaseConfig = {
         await loadAccounts();
         renderAccountList();
 
-        setFirebaseStatus("● Chọn Account", "");
+        setFirebaseStatus("● Chọn tài khoản", "");
       };
       /* =====================================
    SHARED DATE FILTER
@@ -5710,11 +5715,11 @@ const firebaseConfig = {
 
             isSettingUpPassword = true;
 
-            showLockScreen("Hãy tạo mật khẩu App Lock cho Account này.", true);
+            showLockScreen("Hãy tạo mật khẩu khóa ứng dụng cho tài khoản này.", true);
 
             updateLockCountdown();
 
-            setFirebaseStatus("● Set up App Lock", "");
+            setFirebaseStatus("● Tạo khóa ứng dụng", "");
 
             return;
           }
@@ -5737,7 +5742,7 @@ const firebaseConfig = {
             updateCurrentAccountButton();
             startLockCountdown();
 
-            setFirebaseStatus("● Firebase connected", "ok");
+            setFirebaseStatus("● Đã kết nối Firebase", "ok");
 
             return;
           }
@@ -5754,14 +5759,14 @@ const firebaseConfig = {
           showLockScreen(false);
           updateLockCountdown();
 
-          setFirebaseStatus("● App locked", "");
+          setFirebaseStatus("● Đã khóa ứng dụng", "");
         } catch (error) {
           console.error("Account App Lock initialization error:", error);
 
-          setFirebaseStatus("● App Lock error", "error");
+          setFirebaseStatus("● Lỗi khóa ứng dụng", "error");
 
           showLockScreen(
-            "Không thể kiểm tra App Lock của Account này.\n" +
+            "Không thể kiểm tra khóa ứng dụng của tài khoản này.\n" +
               (error.message || ""),
           );
         }
@@ -5813,7 +5818,7 @@ const firebaseConfig = {
     */
           if (savedAccount) {
             currentAccountId = savedAccount.id;
-            currentAccountName = savedAccount.name || "Account";
+            currentAccountName = savedAccount.name || "Tài khoản";
             currentAccountRole =
               savedAccount.role === "admin" ? "admin" : "user";
 
@@ -5872,7 +5877,7 @@ const firebaseConfig = {
               // Không phụ thuộc trang đang mở là Dashboard hay Quản lý tiền phòng.
               await loadRoomRentData();
 
-              setFirebaseStatus("● Firebase connected", "ok");
+              setFirebaseStatus("● Đã kết nối Firebase", "ok");
 
               return;
             }
@@ -5896,7 +5901,7 @@ const firebaseConfig = {
 
               updateCurrentAccountButton();
 
-              setFirebaseStatus("● App locked", "");
+              setFirebaseStatus("● Đã khóa ứng dụng", "");
 
               return;
             }
@@ -5934,14 +5939,14 @@ const firebaseConfig = {
           await loadAccounts();
           renderAccountList();
 
-          setFirebaseStatus("● Chọn Account", "");
+          setFirebaseStatus("● Chọn tài khoản", "");
         } catch (error) {
           console.error("Account initialization error:", error);
 
-          setFirebaseStatus("● Account error", "error");
+          setFirebaseStatus("● Lỗi tài khoản", "error");
 
           document.getElementById("accountScreenError").textContent =
-            "Không thể tải danh sách Account.\n" + (error.message || "");
+            "Không thể tải danh sách tài khoản.\n" + (error.message || "");
         } finally {
           hideStartupScreen();
         }
@@ -6038,7 +6043,7 @@ const firebaseConfig = {
             await window.showAppDialog({
               title: "Đổi mật khẩu thành công",
               message:
-                'Mật khẩu App Lock của Account "' +
+                'Mật khẩu khóa ứng dụng của tài khoản "' +
                 currentAccountName +
                 '" đã được cập nhật.',
               type: "success",
@@ -6068,13 +6073,13 @@ const firebaseConfig = {
 
         db = getFirestore(app);
 
-        setFirebaseStatus("● Checking Accounts...", "");
+        setFirebaseStatus("● Đang kiểm tra tài khoản...", "");
 
         await initializeAccounts();
       } catch (error) {
         console.error("Firebase initialization error:", error);
 
-        setFirebaseStatus("Firebase connection error", "error");
+        setFirebaseStatus("Lỗi kết nối Firebase", "error");
 
         showLockScreen(
           "Không thể khởi tạo Firebase.\n" +
@@ -6220,7 +6225,7 @@ const firebaseConfig = {
             type: eventType,
 
             accountId: currentAccountId,
-            accountName: currentAccountName || "Account",
+            accountName: currentAccountName || "Tài khoản",
 
             transactionId,
 
@@ -6353,8 +6358,8 @@ const firebaseConfig = {
 
         if (!currentAccountId || !isAppUnlocked) {
           await window.showAppDialog({
-            title: "Account đang khóa",
-            message: "Vui lòng mở khóa Account trước khi chuyển tiền.",
+            title: "Tài khoản đang khóa",
+            message: "Vui lòng mở khóa tài khoản trước khi chuyển tiền.",
             type: "warning",
           });
 
@@ -6592,8 +6597,8 @@ const firebaseConfig = {
         try {
           if (!currentAccountId || !isAppUnlocked) {
             await window.showAppDialog({
-              title: "Account đang khóa",
-              message: "Vui lòng mở khóa Account trước khi lưu giao dịch.",
+              title: "Tài khoản đang khóa",
+              message: "Vui lòng mở khóa tài khoản trước khi lưu giao dịch.",
               type: "warning",
             });
 
@@ -6678,8 +6683,8 @@ const firebaseConfig = {
 
         if (!currentAccountId || !isAppUnlocked) {
           await window.showAppDialog({
-            title: "Account đang khóa",
-            message: "Vui lòng mở khóa Account trước khi xóa giao dịch.",
+            title: "Tài khoản đang khóa",
+            message: "Vui lòng mở khóa tài khoản trước khi xóa giao dịch.",
             type: "warning",
           });
           return;
@@ -7081,7 +7086,7 @@ const firebaseConfig = {
 
       function getRoomRentRoomsRef() {
         if (!db || !currentAccountId) {
-          throw new Error("Chưa chọn Account.");
+          throw new Error("Chưa chọn tài khoản.");
         }
 
         return collection(db, "accounts", currentAccountId, "rooms");
@@ -7089,7 +7094,7 @@ const firebaseConfig = {
 
       function getRoomRentRoomRef(id) {
         if (!db || !currentAccountId) {
-          throw new Error("Chưa chọn Account.");
+          throw new Error("Chưa chọn tài khoản.");
         }
 
         return doc(db, "accounts", currentAccountId, "rooms", id);
@@ -7097,7 +7102,7 @@ const firebaseConfig = {
 
       function getRoomRentBillsRef() {
         if (!db || !currentAccountId) {
-          throw new Error("Chưa chọn Account.");
+          throw new Error("Chưa chọn tài khoản.");
         }
 
         return collection(db, "accounts", currentAccountId, "roomBills");
@@ -7105,7 +7110,7 @@ const firebaseConfig = {
 
       function getRoomRentBillRef(id) {
         if (!db || !currentAccountId) {
-          throw new Error("Chưa chọn Account.");
+          throw new Error("Chưa chọn tài khoản.");
         }
 
         return doc(db, "accounts", currentAccountId, "roomBills", id);
@@ -7113,7 +7118,7 @@ const firebaseConfig = {
 
       function getRoomRentConfigRef() {
         if (!db || !currentAccountId) {
-          throw new Error("Chưa chọn Account.");
+          throw new Error("Chưa chọn tài khoản.");
         }
 
         return doc(
@@ -10674,8 +10679,8 @@ const firebaseConfig = {
               </td>
               <td>
                 <div class="actions">
-                  <button class="action-btn" data-edit-id="${safeId}">Edit</button>
-                  <button class="action-btn delete" data-delete-id="${safeId}">Delete</button>
+                  <button class="action-btn" data-edit-id="${safeId}">Sửa</button>
+                  <button class="action-btn delete" data-delete-id="${safeId}">Xóa</button>
                 </div>
               </td>
             </tr>
@@ -10769,7 +10774,7 @@ const firebaseConfig = {
       function updateThemeButton() {
         const button = document.getElementById("themeBtn");
         const isDark = document.body.classList.contains("dark");
-        button.textContent = isDark ? "☀️ Light mode" : "🌙 Dark mode";
+        button.textContent = isDark ? "☀️ Giao diện sáng" : "🌙 Giao diện tối";
       }
 
       /* =====================================
