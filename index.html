@@ -31,9 +31,9 @@
       );
 
       // Chuột phải: vẫn cho dùng trong ô nhập để còn dán được.
-      // document.addEventListener("contextmenu", (event) => {
-      //   if (!event.target.closest("input, textarea")) event.preventDefault();
-      // });
+      document.addEventListener("contextmenu", (event) => {
+        if (!event.target.closest("input, textarea")) event.preventDefault();
+      });
     </script>
     <style>
       * {
@@ -3553,6 +3553,53 @@
       .admin-account-action-btn {
         color: var(--bg);
       }
+      /* Vùng bấm của nút kéo rộng hơn ô vuông nhìn thấy */
+      .bulk-handle {
+        width: 14px;
+        height: 14px;
+        cursor: crosshair;
+      }
+      .bulk-handle::before {
+        content: "";
+        position: absolute;
+        inset: -10px;
+      }
+      @media (pointer: coarse) {
+        .bulk-handle {
+          width: 22px;
+          height: 22px;
+        }
+      }
+      /* Icon lịch / đồng hồ của trình duyệt theo giao diện tối */
+      body.dark input[type="date"],
+      body.dark input[type="month"],
+      body.dark input[type="datetime-local"],
+      body.dark input[type="time"] {
+        color-scheme: dark;
+      }
+      /* Thanh cuộn của các bảng: mảnh, bo tròn, theo màu giao diện */
+      .main *::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      .main *::-webkit-scrollbar-track,
+      .main *::-webkit-scrollbar-corner {
+        background: transparent;
+      }
+      .main *::-webkit-scrollbar-thumb {
+        background: rgba(100, 116, 139, 0.45);
+        border-radius: 8px;
+      }
+      .main *::-webkit-scrollbar-thumb:hover {
+        background: var(--primary);
+      }
+      /* Firefox */
+      @supports not selector(::-webkit-scrollbar) {
+        .main * {
+          scrollbar-width: thin;
+          scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
+        }
+      }
     </style>
   </head>
 
@@ -5799,7 +5846,7 @@
         deleteField,
       } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
-     const firebaseConfig = {
+      const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -5807,7 +5854,6 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
-      
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -7911,6 +7957,7 @@
         ["total", "Tổng tiền"],
         ["paid", "Đã thu"],
         ["source", "Nhận vào"],
+        ["paidAt", "Ngày giờ thu"],
         ["rent", "Tiền phòng"],
         ["electricityOld", "Điện cũ"],
         ["electricityNew", "Điện mới"],
@@ -7934,6 +7981,13 @@
         "otherAmount",
         "paid",
       ];
+
+      function nowLocalDateTime() {
+        const now = new Date();
+        return new Date(now - now.getTimezoneOffset() * 60000)
+          .toISOString()
+          .slice(0, 16);
+      }
 
       const isRoomView = () => trashToolLoaded?.view === "rooms";
       const bulkColumns = () => (isRoomView() ? ROOM_COLUMNS : BULK_COLUMNS);
@@ -7963,6 +8017,7 @@
         if (col === "paid") return Number(data.paidAmount || 0);
         if (col === "source") return roomPaidSource(data);
         if (col === "otherName") return String(data.otherName || "");
+        if (col === "paidAt") return String(data.paidAt || "");
         return ROOM_NUMBERS.includes(col) ? Number(data[col] || 0) : null;
       }
 
@@ -7992,6 +8047,9 @@
           return roomPaidFields(value, source === "none" ? "cash" : source);
         }
         if (col === "otherName") return { otherName: value };
+        // Chỉ hóa đơn đã thu tiền mới có ngày giờ thu
+        if (col === "paidAt")
+          return Number(data.paidAmount || 0) ? { paidAt: value } : null;
 
         const next = { ...data, [col]: value };
         const number = (key) => Number(next[key] || 0);
@@ -8285,7 +8343,9 @@
           return `<td data-ro="${col}"${changed ? ' class="is-changed"' : ""}>${readonlyText(data, col)}</td>`;
         const attrs = `data-input aria-label="${bulkColumns().find(([key]) => key === col)[1]}"`;
         const control =
-          col === "date"
+          col === "paidAt"
+            ? `<input type="datetime-local" ${attrs} value="${escapeHtml(value)}">`
+            : col === "date"
             ? `<input type="date" ${attrs} value="${escapeHtml(value)}">`
             : isNumberColumn(col)
               ? `<input type="text" inputmode="numeric" ${attrs} value="${escapeHtml(formatMoneyInput(value))}">`
@@ -8391,10 +8451,24 @@
           Object.assign(edit, patch);
           // Bỏ các trường đã trở về giá trị cũ
           Object.keys(edit).forEach((key) => {
-            const empty = key === "paidByBank" ? {} : key === "otherName" ? "" : 0;
+            const empty =
+              key === "paidByBank"
+                ? {}
+                : key === "otherName" || key === "paidAt"
+                  ? ""
+                  : 0;
             if (stable(edit[key]) === stable(item.data[key] ?? empty))
               delete edit[key];
           });
+          if (col === "paid" || col === "source") {
+            const before = Number(item.data.paidAmount || 0);
+            const after = Number(edit.paidAmount ?? before);
+            if (after > before) edit.paidAt ||= nowLocalDateTime();
+            else if (!after && before) edit.paidAt = "";
+            else delete edit.paidAt;
+            if (edit.paidAt === String(item.data.paidAt || ""))
+              delete edit.paidAt;
+          }
           // Hóa đơn cũ đánh dấu "đã thu" theo phòng: ghi rõ số đã thu khi có sửa
           if (
             Object.keys(edit).length &&
@@ -8446,7 +8520,7 @@
         const box = trashEl("bulkValueBox");
         box.innerHTML = ["source", "to", "category", "fund"].includes(col)
           ? `<select id="bulkNewValue" aria-label="Giá trị mới">${bulkOptionsHtml(bulkOptions(col))}</select>`
-          : `<input id="bulkNewValue" aria-label="Giá trị mới" type="${col === "date" ? "date" : "text"}"${isNumberColumn(col) ? ' inputmode="numeric"' : ""}>`;
+          : `<input id="bulkNewValue" aria-label="Giá trị mới" type="${col === "date" ? "date" : col === "paidAt" ? "datetime-local" : "text"}"${isNumberColumn(col) ? ' inputmode="numeric"' : ""}>`;
       }
 
       window.applyBulkValue = function () {
@@ -8457,7 +8531,7 @@
         if (
           (isNumberColumn(col) && !Number.isSafeInteger(value)) ||
           (col === "amount" && !(value > 0)) ||
-          (col === "date" && !value)
+          ((col === "date" || col === "paidAt") && !value)
         ) {
           setTrashMessage("Giá trị mới không hợp lệ.");
           return;
@@ -8756,6 +8830,15 @@
             event.target.closest("td").append(handle);
         });
 
+        // Rê chuột (hoặc chạm) vào ô nào thì nút kéo hiện ngay ô đó
+        const attachHandle = (event) => {
+          if (drag || event.target === handle) return;
+          const cell = event.target.closest("td[data-col]");
+          if (cell?.querySelector("[data-input]")) cell.append(handle);
+        };
+        table.addEventListener("pointerover", attachHandle);
+        table.addEventListener("pointerdown", attachHandle);
+
         const rowsInTable = () => [...table.querySelectorAll("tr[data-row]")];
 
         function paint(clientY) {
@@ -8774,12 +8857,24 @@
         }
 
         function fill(cell, start, end) {
+          const { cellIndex } = cell;
+          const sourceId = cell.parentElement.dataset.row;
           const col = cell.dataset.col;
           const source = bulkValue(bulkMerged(itemOf(cell)), col);
           const ids = rowsInTable()
             .slice(Math.min(start, end), Math.max(start, end) + 1)
             .map((row) => row.dataset.row);
+          const before = ids.map((id) => JSON.stringify(bulkEdits.get(id)));
           applyBulkToIds(ids, col, source);
+          // Báo kết quả ngay dưới bảng và giữ nút kéo lại ở ô nguồn
+          const changed = ids.filter(
+            (id, i) => JSON.stringify(bulkEdits.get(id)) !== before[i],
+          ).length;
+          trashEl("bulkStatus").textContent +=
+            ` · Vừa điền ${changed}/${ids.length - 1} dòng`;
+          rowsInTable()
+            .find((row) => row.dataset.row === sourceId)
+            ?.cells[cellIndex].append(handle);
         }
 
         function autoScroll() {
@@ -8799,9 +8894,11 @@
         }
 
         handle.addEventListener("pointerdown", (event) => {
-          event.preventDefault(); // giữ focus để giá trị đang gõ được nhận
+          if (event.button !== 0 || trashToolBusy) return;
+          event.preventDefault(); // không bôi đen chữ khi kéo
+          event.stopPropagation();
+          document.activeElement?.blur(); // chốt giá trị đang gõ dở
           const input = handle.parentElement.querySelector("[data-input]");
-          input.blur(); // chốt giá trị đang gõ dở
           const cell = input.closest("td");
           const start = rowsInTable().indexOf(cell.parentElement);
           drag = {
@@ -13700,6 +13797,7 @@
             paidCash: Number(existingData.paidCash || 0),
             paidBank: Number(existingData.paidBank || 0),
             paidByBank: existingData.paidByBank || {},
+            paidAt: existingData.paidAt || "",
 
             createdAt: existingSnapshot.exists()
               ? existingData.createdAt || serverTimestamp()
@@ -14557,7 +14655,13 @@
           const paidByBank =
             paymentBreakdown.paidByBank || bill.paidByBank || {};
 
+          const paidAt =
+            nextPaidAmount > Number(bill.paidAmount || 0)
+              ? nowLocalDateTime()
+              : bill.paidAt || "";
+
           await updateDoc(billRef, {
+            paidAt,
             paidAmount: nextPaidAmount,
             paidCash,
             paidBank,
@@ -14569,6 +14673,7 @@
             item.id === bill.id
               ? {
                   ...item,
+                  paidAt,
                   paidAmount: nextPaidAmount,
                   paidCash,
                   paidBank,
