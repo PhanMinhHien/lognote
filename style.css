@@ -3701,11 +3701,7 @@
         inset: 0;
         z-index: -1;
         pointer-events: none;
-        background:
-          radial-gradient(60vmax 50vmax at 8% 0%, rgba(59, 130, 246, 0.34), transparent 70%),
-          radial-gradient(55vmax 50vmax at 100% 28%, rgba(139, 92, 246, 0.27), transparent 70%),
-          radial-gradient(60vmax 55vmax at 25% 100%, rgba(20, 184, 166, 0.22), transparent 70%),
-          var(--bg);
+           background: radial-gradient(60vmax 50vmax at 8% 0%, rgba(37, 99, 235, 0.28), transparent 70%), radial-gradient(55vmax 50vmax at 100% 25%, rgba(14, 165, 233, 0.20), transparent 70%), radial-gradient(60vmax 55vmax at 30% 100%, rgba(30, 64, 175, 0.18), transparent 70%), #071321;
       }
 
       /* Thẻ, ô nhập, nút: kính trong, viền sáng, bo tròn hơn */
@@ -3746,7 +3742,8 @@
       body.dark .sidebar {
         --card: rgba(255, 255, 255, 0.09);
         --border: rgba(255, 255, 255, 0.16);
-        background: rgba(13, 32, 74, 0.66);
+        background: linear-gradient( 160deg, rgba(20, 48, 91, 0.96), rgba(8, 25, 49, 0.98) );
+    border-right: 1px solid rgba(148, 163, 184, 0.16);
         box-shadow: var(--glass-shine);
       }
       .m-bar,
@@ -3987,7 +3984,7 @@
           display: none;
         }
         .ios-tabs small {
-          font-size: 10px;
+          font-size: 15px;
           font-weight: 600;
         }
         .ios-tabs button.active {
