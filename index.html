@@ -31,9 +31,9 @@
       );
 
       // Chuột phải: vẫn cho dùng trong ô nhập để còn dán được.
-      document.addEventListener("contextmenu", (event) => {
-        if (!event.target.closest("input, textarea")) event.preventDefault();
-      });
+      // document.addEventListener("contextmenu", (event) => {
+      //   if (!event.target.closest("input, textarea")) event.preventDefault();
+      // });
     </script>
     <style>
       * {
@@ -3600,6 +3600,27 @@
           scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
         }
       }
+      /* Bộ lọc: tối đa 5 ô mỗi hàng, ô tìm kiếm nằm cuối */
+      .trash-filters {
+        grid-template-columns: repeat(
+          auto-fit,
+          minmax(max(160px, (100% - 48px) / 5), 1fr)
+        );
+      }
+      .trash-filters .field:has(#trashKeyword),
+      .trash-filters .field:has(#roomKeyword) {
+        order: 1;
+      }
+      /* Hiển thị theo Account: tối đa 4 công tắc mỗi hàng */
+      .feature-grid {
+        grid-template-columns: repeat(
+          auto-fill,
+          minmax(max(240px, (100% - 60px) / 4), 1fr)
+        );
+      }
+      .field:has(> #featureAccount) {
+        max-width: 420px;
+      }
     </style>
   </head>
 
@@ -4984,7 +5005,7 @@
 <div class="field room-filter"><label for="roomKind">Loại</label><select id="roomKind" onchange="filterTrashTool()"><option value="all">Tất cả</option><option value="room">Phòng</option><option value="kiot">Kiot</option></select></div>
 <div class="field room-filter"><label for="roomName">Phòng</label><select id="roomName" onchange="filterTrashTool()"><option value="all">Tất cả</option></select></div>
 <div class="field room-filter"><label for="roomStatus">Thanh toán</label><select id="roomStatus" onchange="filterTrashTool()"><option value="all">Tất cả</option><option value="unpaid">Chưa thu</option><option value="partial">Thu một phần</option><option value="paid">Đã thu đủ</option></select></div>
-<div class="field room-filter"><label for="roomKeyword">Tìm tên phòng / khoản khác</label><input id="roomKeyword" type="text" autocomplete="off" oninput="filterTrashTool()" /></div>
+<div class="field room-filter"><label for="roomKeyword">Tìm phòng / khoản khác</label><input id="roomKeyword" type="text" autocomplete="off" oninput="filterTrashTool()" /></div>
 <div class="field tx-filter">
                     <label for="trashFrom">Từ ngày</label
                     ><input
@@ -5845,8 +5866,7 @@
         arrayRemove,
         deleteField,
       } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
-
-      const firebaseConfig = {
+const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -5854,6 +5874,7 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
+     
       let db = null;
       let transactions = [];
       let editingId = null;
