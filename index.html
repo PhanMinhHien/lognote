@@ -3473,6 +3473,86 @@
         color: var(--text);
         background-color: var(--card);
       }
+      /* Admin chuyển nhanh Account */
+      .account-menu {
+        position: fixed;
+        left: 16px;
+        bottom: 130px;
+        z-index: 60;
+        width: 230px;
+        max-height: 55vh;
+        overflow: auto;
+        padding: 6px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+      }
+      .account-menu[hidden],
+      .admin-view-banner[hidden] {
+        display: none;
+      }
+      .account-menu button {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        padding: 11px 10px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--text);
+        text-align: left;
+        cursor: pointer;
+      }
+      .account-menu button:hover,
+      .account-menu button[aria-current] {
+        background: rgba(59, 130, 246, 0.16);
+      }
+      .account-menu small {
+        color: var(--muted);
+      }
+      .admin-view-banner {
+        position: sticky;
+        top: 8px;
+        z-index: 40;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 12px;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: #f59e0b;
+        color: #1f1300;
+        font-size: 13px;
+      }
+      .admin-view-banner button {
+        padding: 7px 12px;
+        border: 0;
+        border-radius: 8px;
+        background: #1f1300;
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      @media (max-width: 760px) {
+        /* Nằm ngay dưới thanh trên cùng, không che nút ☰ và + */
+        .admin-view-banner {
+          top: 64px;
+          flex-wrap: nowrap;
+          padding: 7px 10px;
+          font-size: 12px;
+        }
+        .admin-view-banner button {
+          flex: none;
+        }
+      }
+      /* Icon nút Action cùng màu chữ với nút chính (sáng / tối) */
+      .admin-account-action-btn {
+        color: var(--bg);
+      }
     </style>
   </head>
 
@@ -3568,6 +3648,7 @@
           >
             👤 Account
           </button>
+          <div id="accountMenu" class="account-menu" hidden></div>
           <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">
             🌙 Dark mode
           </button>
@@ -3575,6 +3656,15 @@
       </aside>
 
       <main class="main">
+        <div id="adminViewBanner" class="admin-view-banner" role="status" hidden>
+          <span
+            >👁 Đang xem Account của <strong id="adminViewName"></strong>. Thay
+            đổi sẽ ghi vào Account này.</span
+          >
+          <button type="button" onclick="backToAdminAccount()">
+            ↩ Về Admin
+          </button>
+        </div>
         <section id="dashboardPage" class="page active">
           <div class="topbar">
             <div>
@@ -5709,7 +5799,7 @@
         deleteField,
       } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
-      const firebaseConfig = {
+     const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -5717,7 +5807,7 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
-
+      
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -5868,6 +5958,11 @@
 
       const SELECTED_ACCOUNT_KEY = "money_log_selected_account";
       const LOCK_EXPIRY_KEY = "money_log_app_lock_expiry";
+      const ADMIN_SESSION_KEY = "money_log_admin_session";
+      let adminSessionId = null;
+      try {
+        adminSessionId = localStorage.getItem(ADMIN_SESSION_KEY);
+      } catch (_) {}
       let unsubscribeTransactions = null;
       let unsubscribeAdminNotifications = null;
       let adminNotifications = [];
@@ -6886,7 +6981,10 @@
 
         if (!button) return;
 
-        const isAdminUnlocked = isAppUnlocked && currentAccountRole === "admin";
+        updateAdminViewBanner();
+        const isAdminUnlocked =
+          isAppUnlocked &&
+          (currentAccountRole === "admin" || isAdminViewing());
 
         // Chỉ Admin đang unlock mới thấy nút Switch Account
         button.style.display = isAdminUnlocked ? "" : "none";
@@ -6895,7 +6993,7 @@
           return;
         }
 
-        button.textContent = "👤 " + (currentAccountName || "Account");
+        button.textContent = "👤 " + (currentAccountName || "Account") + " ▾";
       }
 
       function showAccountScreen(adminMode = false) {
@@ -8741,6 +8839,164 @@
       })();
 
       /* =====================================
+   ADMIN: CHUYỂN NHANH GIỮA CÁC ACCOUNT
+===================================== */
+
+      // Admin đang mở khóa và đang xem Account của người khác
+      function isAdminViewing() {
+        return Boolean(
+          adminSessionId &&
+            isAppUnlocked &&
+            currentAccountId &&
+            currentAccountId !== adminSessionId,
+        );
+      }
+
+      function setAdminSession(id) {
+        adminSessionId = id;
+        try {
+          if (id) localStorage.setItem(ADMIN_SESSION_KEY, id);
+          else localStorage.removeItem(ADMIN_SESSION_KEY);
+        } catch (_) {}
+      }
+
+      function updateAdminViewBanner() {
+        const banner = document.getElementById("adminViewBanner");
+        if (!banner) return;
+        banner.hidden = !isAdminViewing();
+        document.getElementById("adminViewName").textContent =
+          currentAccountName;
+        if (!isAppUnlocked) closeAccountMenu();
+      }
+
+      function closeAccountMenu() {
+        const menu = document.getElementById("accountMenu");
+        if (menu) menu.hidden = true;
+      }
+
+      window.openAccountSwitcher = async function () {
+        const menu = document.getElementById("accountMenu");
+        const allowed =
+          isAppUnlocked &&
+          (currentAccountRole === "admin" || isAdminViewing());
+        if (!db || !allowed || !menu.hidden) {
+          closeAccountMenu();
+          return;
+        }
+
+        await loadAccounts();
+        if (!isAppUnlocked) return;
+
+        menu.innerHTML = accounts
+          .map(
+            (account) => `
+              <button type="button" data-switch="${escapeHtml(account.id)}"
+                ${account.id === currentAccountId ? 'aria-current="true"' : ""}>
+                <span>${escapeHtml(account.name || "Account")}</span>
+                <small>${account.id === currentAccountId ? "✓ Đang mở" : account.role === "admin" ? "Admin" : ""}</small>
+              </button>`,
+          )
+          .join("");
+        menu.hidden = false;
+      };
+
+      async function quickSwitchAccount(accountId) {
+        closeAccountMenu();
+        if (lockActionInProgress || !isAppUnlocked) return;
+        if (accountId === currentAccountId) return;
+        if (currentAccountRole !== "admin" && !isAdminViewing()) return;
+        if (lockExpiry <= Date.now()) {
+          await window.lockApp(true);
+          return;
+        }
+
+        if (bulkEdits.size) {
+          const confirmed = await window.showAppDialog({
+            title: "Bỏ thay đổi chưa lưu?",
+            message: `Bảng sửa hàng loạt còn ${bulkEdits.size} dòng chưa lưu.`,
+            type: "warning",
+            confirm: true,
+            confirmText: "Bỏ và chuyển",
+            cancelText: "Ở lại",
+          });
+          if (!confirmed || !isAppUnlocked) return;
+        }
+
+        const account = accounts.find((item) => item.id === accountId);
+        if (!account) return;
+
+        const page =
+          document.querySelector(".page.active")?.id.replace(/Page$/, "") ||
+          "dashboard";
+
+        lockActionInProgress = true;
+        let failed = false;
+        try {
+          if (currentAccountRole === "admin") setAdminSession(currentAccountId);
+
+          stopRealtimeListener();
+          stopAdminNotificationListener();
+          clearSensitiveUI();
+
+          currentAccountId = account.id;
+          currentAccountName = account.name || "Account";
+          currentAccountRole = account.role === "admin" ? "admin" : "user";
+          localStorage.setItem(SELECTED_ACCOUNT_KEY, currentAccountId);
+          try {
+            localStorage.setItem(lastPageKey(), page);
+          } catch (_) {}
+
+          const lockDoc = await getDoc(getAccountLockRef());
+          lockPasswordHash = lockDoc.exists()
+            ? lockDoc.data().passwordHash || null
+            : null;
+          lockConfigExists = Boolean(lockPasswordHash);
+          isSettingUpPassword = false;
+
+          await loadAccountCategories();
+          await loadAccountBanks();
+          refreshCategoryUI();
+          await loadSharedDateFilter();
+
+          updateSettingsAccountName();
+          updateCurrentAccountButton();
+          restoreLastPage();
+          void renderAdminAccountSettings();
+
+          await startRealtimeListener();
+          startAdminNotificationListener();
+          await loadRoomRentData();
+          setFirebaseStatus("● Firebase connected", "ok");
+        } catch (error) {
+          console.error("Quick switch error:", error);
+          failed = true;
+        } finally {
+          lockActionInProgress = false;
+        }
+
+        if (failed) {
+          await window.lockApp();
+          await window.showAppDialog({
+            title: "Không thể chuyển Account",
+            message: "Vui lòng mở khóa lại.",
+            type: "error",
+          });
+        }
+      }
+
+      window.backToAdminAccount = () => quickSwitchAccount(adminSessionId);
+
+      document.addEventListener("click", (event) => {
+        const choice = event.target.closest("[data-switch]");
+        if (choice) void quickSwitchAccount(choice.dataset.switch);
+        else if (!event.target.closest("#accountMenu, #currentAccountBtn"))
+          closeAccountMenu();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeAccountMenu();
+      });
+
+      /* =====================================
    HIỂN THỊ THEO ACCOUNT
 ===================================== */
 
@@ -9429,55 +9685,6 @@
         }
       };
 
-      window.openAccountSwitcher = async function () {
-        if (!db || !isAppUnlocked || currentAccountRole !== "admin") {
-          return;
-        }
-
-        const confirmed = await window.showAppDialog({
-          title: "Đổi Account?",
-          message:
-            "Account hiện tại sẽ được khóa.\n\n" +
-            "Bạn sẽ cần nhập App Lock của Account mới.",
-          type: "warning",
-          confirm: true,
-          confirmText: "Đổi Account",
-          cancelText: "Hủy",
-        });
-
-        if (!confirmed) return;
-
-        accountScreenAdminMode = true;
-
-        await lockCurrentAccountAndSwitch();
-      };
-
-      async function lockCurrentAccountAndSwitch() {
-        isAppUnlocked = false;
-        lockExpiry = 0;
-
-        clearInterval(lockTimer);
-        lockTimer = null;
-
-        localStorage.removeItem(LOCK_EXPIRY_KEY);
-
-        stopRealtimeListener();
-        clearSensitiveUI();
-
-        currentAccountId = null;
-        currentAccountName = "";
-        currentAccountRole = "user";
-        lockPasswordHash = null;
-        lockConfigExists = false;
-
-        updateCurrentAccountButton();
-
-        showAccountScreen(true);
-
-        await loadAccounts();
-        renderAccountList();
-      }
-
       window.createAccount = async function () {
         if (!db || !isAppUnlocked || currentAccountRole !== "admin") {
           return;
@@ -9574,6 +9781,7 @@
       }
       async function selectAccount(accountId) {
         if (!db || lockActionInProgress) return;
+        setAdminSession(null);
 
         const account = accounts.find((item) => item.id === accountId);
         if (!account) return;
@@ -10359,6 +10567,7 @@
             }
           }
           isAppUnlocked = true;
+          setAdminSession(null);
 
           // =====================================
           // LOAD ACCOUNT CATEGORIES
@@ -10415,6 +10624,7 @@
 
       window.lockApp = async function (showMessage = false) {
         if (lockActionInProgress) return;
+        setAdminSession(null);
 
         isAppUnlocked = false;
         lockExpiry = 0;
@@ -10821,6 +11031,15 @@
       ============================================
     */
 
+          // Phiên Admin đã hết giờ: không mở màn hình khóa của user đang xem
+          if (
+            adminSessionId &&
+            Number(localStorage.getItem(LOCK_EXPIRY_KEY) || 0) <= Date.now()
+          ) {
+            setAdminSession(null);
+            localStorage.removeItem(SELECTED_ACCOUNT_KEY);
+          }
+
           const savedAccountId = localStorage.getItem(SELECTED_ACCOUNT_KEY);
 
           const savedLockExpiry = Number(
@@ -10850,13 +11069,32 @@
             /*
         Kiểm tra App Lock config trước.
       */
-            await initializeAccountLock();
+            const viaAdmin =
+              Boolean(adminSessionId) &&
+              adminSessionId !== currentAccountId &&
+              savedLockExpiry > Date.now() &&
+              accounts.some(
+                (item) => item.id === adminSessionId && item.role === "admin",
+              );
+
+            if (viaAdmin) {
+              const lockDoc = await getDoc(getAccountLockRef());
+              lockPasswordHash = lockDoc.exists()
+                ? lockDoc.data().passwordHash || null
+                : null;
+              lockConfigExists = Boolean(lockPasswordHash);
+            } else {
+              await initializeAccountLock();
+            }
 
             /*
         Nếu thời gian unlock vẫn còn:
         → giữ nguyên trạng thái unlocked sau F5.
       */
-            if (lockConfigExists && savedLockExpiry > Date.now()) {
+            if (
+              (lockConfigExists || viaAdmin) &&
+              savedLockExpiry > Date.now()
+            ) {
               isAppUnlocked = true;
               lockExpiry = savedLockExpiry;
 
@@ -11211,7 +11449,12 @@
         previousTransaction = null,
       ) {
         // Admin tự thao tác thì không thông báo
-        if (!db || !currentAccountId || currentAccountRole === "admin") {
+        if (
+          !db ||
+          !currentAccountId ||
+          currentAccountRole === "admin" ||
+          isAdminViewing()
+        ) {
           return;
         }
 
@@ -15945,7 +16188,7 @@
         $(".m-add").onclick = () => window.openAddModal();
         backdrop.onclick = () => setNav(false);
         $(".sidebar").addEventListener("click", (e) => {
-          if (e.target.closest("button")) setNav(false);
+          if (e.target.closest("button:not(#currentAccountBtn)")) setNav(false);
         });
         document.addEventListener("keydown", (e) => {
           if (e.key === "Escape") setNav(false);
