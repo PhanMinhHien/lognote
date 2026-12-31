@@ -3655,3 +3655,9 @@
     text-align: left;
   }
 }
+.sidebar .firebase-status {
+  position: static;
+  margin-top: 8px;
+  text-align: center;
+  box-shadow: none;
+}
