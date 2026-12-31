@@ -3631,3 +3631,8 @@
       .ml-ic.red {
         color: var(--expense);
       }
+@media (max-width: 760px) {
+  .m-tx td:nth-child(7) .actions {
+    justify-content: flex-end;
+  }
+}
