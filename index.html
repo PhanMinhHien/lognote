@@ -3629,6 +3629,25 @@
       .bulk-handle::before {
         inset: -12px 0 0 -12px;
       }
+
+      /* Hàng nút dưới hóa đơn phòng: cách đều, không dính nhau */
+      .rr-actions:has(> #saveRoomBillBtn) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .rr-actions:has(> #saveRoomBillBtn) > button {
+        flex: 1 1 140px;
+        margin: 0;
+        padding-inline: 8px;
+        white-space: nowrap;
+      }
+      @media (max-width: 600px) {
+        .rr-actions:has(> #saveRoomBillBtn) > button#saveRoomBillBtn {
+          flex-basis: 100%;
+        }
+      }
     </style>
   </head>
 
@@ -5231,7 +5250,7 @@
               ></div>
             </details>
             <details data-feature="categories" class="card settings-card settings-fold">
-              <summary class="fold-title">Categories</summary>
+              <summary class="fold-title">🏷️ Categories</summary>
 
               <div class="settings-description">
                 Quản lý các nhóm chi tiêu riêng cho Account
@@ -5874,8 +5893,7 @@
         arrayRemove,
         deleteField,
       } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
-
-     const firebaseConfig = {
+const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -5883,6 +5901,7 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
+     
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -13994,6 +14013,70 @@
    MONTHLY UTILITY SUMMARY
 ===================================== */
 
+      // ----- Bấm tiêu đề cột để sắp xếp bảng Nhà trọ / Kiot -----
+      var roomSummarySort = {}; // var: bảng có thể vẽ trước dòng này khi khôi phục trang { room: { col, dir }, kiot: { col, dir } }
+
+      function sortRoomSummaryRows(rows, type) {
+        const table = document
+          .getElementById(`roomRentSummaryBody_${type}`)
+          .closest("table");
+        const sort = (roomSummarySort ||= {})[type];
+
+        [...table.tHead.rows[0].cells].forEach((th, col) => {
+          if (!th.dataset.sortable) {
+            th.dataset.sortable = "1";
+            th.tabIndex = 0;
+            th.title = "Bấm để sắp xếp";
+            th.style.cursor = "pointer";
+            th.style.whiteSpace = "nowrap";
+            th.append(document.createElement("span"));
+            const toggle = () => {
+              const current = roomSummarySort[type];
+              // Tăng dần → giảm dần → thứ tự mặc định theo tên
+              if (current?.col !== col) roomSummarySort[type] = { col, dir: 1 };
+              else if (current.dir === 1)
+                roomSummarySort[type] = { col, dir: -1 };
+              else delete roomSummarySort[type];
+              renderRoomRentSummary();
+            };
+            th.addEventListener("click", toggle);
+            th.addEventListener("keydown", (event) => {
+              if (event.key !== "Enter" && event.key !== " ") return;
+              event.preventDefault();
+              toggle();
+            });
+          }
+          th.lastElementChild.textContent =
+            sort?.col === col ? (sort.dir > 0 ? " ▲" : " ▼") : " ↕";
+        });
+
+        if (!sort) return;
+        // Đúng thứ tự cột trên bảng
+        const value = [
+          (row) => String(row.room.name || ""),
+          (row) => Number(row.bill?.electricityUsage || 0),
+          (row) => Number(row.bill?.electricityAmount || 0),
+          (row) => Number(row.bill?.waterUsage || 0),
+          (row) => Number(row.bill?.waterAmount || 0),
+          (row) => row.total,
+          // Thanh toán: tỷ lệ đã thu
+          (row) => (row.total ? row.paidAmount / row.total : 0),
+        ][sort.col];
+        rows.sort((a, b) => {
+          // Phòng chưa có hóa đơn luôn nằm cuối khi xếp theo số liệu
+          if (sort.col && Boolean(a.bill) !== Boolean(b.bill))
+            return a.bill ? -1 : 1;
+          const x = value(a);
+          const y = value(b);
+          return (
+            sort.dir *
+            (typeof x === "number"
+              ? x - y
+              : x.localeCompare(y, "vi", { numeric: true }))
+          );
+        });
+      }
+
       function renderRoomRentSummary() {
         const month =
           document.getElementById("roomRentSummaryMonth")?.value ||
@@ -14195,6 +14278,8 @@
               `Đã có hóa đơn: ${savedRows.length} / ${activeRooms.length} ${label} đang hoạt động · ` +
               `Đã thanh toán đủ: ${paidCount} / ${activeRooms.length}`;
           }
+
+          sortRoomSummaryRows(rows, type);
 
           // Render bảng chi tiết.
           if (!rows.length) {
@@ -16542,6 +16627,7 @@
           folder: '<path d="M3 6h6l2 3h10v11H3z"/>',
           undo: '<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>',
           pause: '<path d="M8 5v14M16 5v14"/>',
+          tag: '<path d="M3 12V3h9l9 9-9 9zM7.5 7.5h.01"/>',
           broom: '<path d="m14 10 7-7M8 9l7 7-3 5c-4 0-8-3-9-8z"/>',
         };
         const E = {
@@ -16589,6 +16675,7 @@
           "⬇": "download",
           "⬆": "upload",
           "🗂": "folder",
+          "🏷": "tag",
           "↩": "undo",
           "⏸": "pause",
           "🧹": "broom",
