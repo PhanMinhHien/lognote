@@ -495,7 +495,7 @@
         deleteField,
       } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
-     const firebaseConfig = {
+const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -503,6 +503,7 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
+      
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -10859,25 +10860,43 @@
          KEYBOARD / CLICK OUTSIDE MODALS
       ===================================== */
 
-      document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") {
-          const appDialog = document.getElementById("appDialogBackdrop");
+      // Popup -> hàm đóng. Thêm popup mới thì khai báo thêm một dòng ở đây.
+      const MODAL_CLOSERS = {
+        transactionModal: () => window.closeModal(),
+        transferModal: () => window.closeTransferModal(),
+        roomPaymentModal: () => window.closeRoomPaymentModal(),
+        roomPaymentDetailBackdrop: () => window.closeRoomPaymentDetail(),
+        roomRentRoomModal: () => window.closeRoomRentRoomModal(),
+      };
 
-          if (appDialog.classList.contains("show")) {
-            window.closeAppDialog(false);
-          } else {
-            window.closeModal();
-          }
-        }
+      // Bấm ra vùng tối thì đóng. Phải bấm xuống VÀ thả ra đều ở vùng tối,
+      // để lúc bôi đen chữ trong ô rồi lỡ thả chuột ra ngoài không bị đóng.
+      Object.entries(MODAL_CLOSERS).forEach(([id, close]) => {
+        const backdrop = document.getElementById(id);
+        let pressedOutside = false;
+        backdrop.addEventListener("pointerdown", (event) => {
+          pressedOutside = event.target === backdrop;
+        });
+        backdrop.addEventListener("click", (event) => {
+          if (pressedOutside && event.target === backdrop) close();
+          pressedOutside = false;
+        });
       });
 
-      document
-        .getElementById("transactionModal")
-        .addEventListener("click", (event) => {
-          if (event.target.id === "transactionModal") {
-            window.closeModal();
-          }
+      // Phím Esc: đóng hộp thoại trước, không có thì đóng popup đang mở.
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+
+        const appDialog = document.getElementById("appDialogBackdrop");
+        if (appDialog.classList.contains("show")) {
+          window.closeAppDialog(false);
+          return;
+        }
+
+        Object.entries(MODAL_CLOSERS).forEach(([id, close]) => {
+          if (document.getElementById(id).classList.contains("show")) close();
         });
+      });
       document.addEventListener("input", (e) => {
         if (e.target.tagName !== "INPUT") return;
 

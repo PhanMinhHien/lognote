@@ -4263,3 +4263,8 @@
         min-width: 72px;
         padding: 8px 14px;
       }
+
+      /* Thanh bên: các mục menu cách nhau thoáng hơn (cả máy tính và điện thoại) */
+      .sidebar .nav {
+        gap: 12px;
+      }
