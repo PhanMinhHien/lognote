@@ -605,7 +605,7 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
-
+      
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -5000,8 +5000,6 @@
           accountBanks = [];
           updateSettingsAccountName();
 
-          await loadSharedDateFilter();
-
           localStorage.setItem(SELECTED_ACCOUNT_KEY, currentAccountId);
 
           lockPasswordHash = null;
@@ -5830,10 +5828,14 @@
           // LOAD ACCOUNT CATEGORIES
           // =====================================
 
-          await loadAccountCategories();
-          await loadAccountBanks();
+          // Tải cùng lúc những thứ cần để hiện màn hình
+          await Promise.all([
+            loadAccountCategories(),
+            loadAccountBanks(),
+            loadSharedDateFilter(),
+            loadAccounts(),
+          ]);
           refreshCategoryUI();
-          await loadSharedDateFilter();
           // =====================================
           // UPDATE LAST LOGIN
           // =====================================
@@ -5844,7 +5846,6 @@
           }).catch((error) => console.error("Last login error:", error));
 
           // Refresh Admin Account Management after successful unlock
-          await loadAccounts();
           applyFeatureVisibility();
           void renderAdminAccountSettings();
 
@@ -9574,7 +9575,7 @@
                             <button
                               type="button"
                               class="rr-payment-btn"
-                              style="background:var(--income);color:#ffffff;border-color:var(--income)"
+                              style="background:var(--income);color:#fff;border-color:var(--income)"
                               onclick="recordRoomRentPayment('${room.id}', '${month}', 'full')"
                             >
                               ✓ Thu đủ
@@ -9593,7 +9594,7 @@
                             <button
                               type="button"
                               class="rr-payment-btn"
-                              style="background:var(--income);color:#ffffff;border-color:var(--income)"
+                              style="background:var(--income);color:#fff;border-color:var(--income)"
                               onclick="recordRoomRentPayment('${room.id}', '${month}', 'full')"
                             >
                               ✓ Thu đủ
