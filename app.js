@@ -440,39 +440,39 @@
   syncTitle();
 
   // 2. Vuốt phần đầu popup xuống để đóng
-//   document.querySelectorAll(".modal-backdrop:not(#appDialogBackdrop), .rr-room-modal-backdrop").forEach((backdrop) => {
-//     const sheet = backdrop.firstElementChild;
-//     let start = null;
-//     let distance = 0;
-//     const reset = () => {
-//       start = null;
-//       distance = 0;
-//       sheet.style.transition = "";
-//       sheet.style.transform = "";
-//     };
-//     sheet.addEventListener("touchstart", (e) => {
-//       const y = e.touches[0].clientY;
-//       if (!mobile.matches || e.target.closest("button, input, select, textarea")) return;
-//       if (y - sheet.getBoundingClientRect().top > 72) return;
-//       start = y;
-//     }, { passive: true });
-//     sheet.addEventListener("touchmove", (e) => {
-//       if (start === null) return;
-//       e.preventDefault();
-//       distance = Math.max(0, e.touches[0].clientY - start);
-//       sheet.style.transition = "none";
-//       sheet.style.transform = `translateY(${distance}px)`;
-//     }, { passive: false });
-//     sheet.addEventListener("touchend", () => {
-//       const close = distance > 90;
-//       reset();
-//       if (close) sheet.querySelector(".close-btn, .rr-room-modal-close")?.click();
-//     });
-//     sheet.addEventListener("touchcancel", reset);
-//   });
-// })();
+  // document.querySelectorAll(".modal-backdrop:not(#appDialogBackdrop), .rr-room-modal-backdrop").forEach((backdrop) => {
+  //   const sheet = backdrop.firstElementChild;
+  //   let start = null;
+  //   let distance = 0;
+  //   const reset = () => {
+  //     start = null;
+  //     distance = 0;
+  //     sheet.style.transition = "";
+  //     sheet.style.transform = "";
+  //   };
+  //   sheet.addEventListener("touchstart", (e) => {
+  //     const y = e.touches[0].clientY;
+  //     if (!mobile.matches || e.target.closest("button, input, select, textarea")) return;
+  //     if (y - sheet.getBoundingClientRect().top > 72) return;
+  //     start = y;
+  //   }, { passive: true });
+  //   sheet.addEventListener("touchmove", (e) => {
+  //     if (start === null) return;
+  //     e.preventDefault();
+  //     distance = Math.max(0, e.touches[0].clientY - start);
+  //     sheet.style.transition = "none";
+  //     sheet.style.transform = `translateY(${distance}px)`;
+  //   }, { passive: false });
+  //   sheet.addEventListener("touchend", () => {
+  //     const close = distance > 90;
+  //     reset();
+  //     if (close) sheet.querySelector(".close-btn, .rr-room-modal-close")?.click();
+  //   });
+  //   sheet.addEventListener("touchcancel", reset);
+  // });
+})();
 
-// ;
+;
 // ===== LIQUID GLASS (chỉ hiển thị). Muốn bỏ: xoá hết khối này và khối CSS cùng tên. =====
 (() => {
   // 1. Vệt sáng theo chuột / ngón tay
