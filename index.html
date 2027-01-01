@@ -11,7 +11,7 @@
     </script>
     <title>Sổ thu chi cá nhân</title>
     <meta name="theme-color" content="#0a131b" />
-    <meta name="app-version" content="20270101-22" />
+    <meta name="app-version" content="20270101-23" />
     <script>
       // Có bản mới trên server thì tự tải lại, người dùng không cần xoá cache.
       (async () => {
@@ -27,7 +27,7 @@
         } catch {}
       })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20270101-22" />
+    <link rel="stylesheet" href="style.css?v=20270101-23" />
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -1221,6 +1221,7 @@
                 ></div>
 
                 <div id="adminAccountList"></div>
+                <div id="adminHiddenAccounts"></div>
               </details>
 
               <details class="admin-section">
@@ -1349,7 +1350,7 @@
                   <div class="field room-filter"><label for="roomFrom">Từ tháng</label><select id="roomFrom" onchange="filterTrashTool()"></select></div>
 <div class="field room-filter"><label for="roomTo">Đến tháng</label><select id="roomTo" onchange="filterTrashTool()"></select></div>
 <div class="field room-filter"><label for="roomKind">Loại</label><select id="roomKind" onchange="filterTrashTool()"><option value="all">Tất cả</option><option value="room">Phòng</option><option value="kiot">Kiot</option></select></div>
-<div class="field room-filter"><label for="roomName">Phòng</label><select id="roomName" onchange="filterTrashTool()"><option value="all">Tất cả</option></select></div>
+<div class="field room-filter"><label for="trashRoomName">Phòng</label><select id="trashRoomName" onchange="filterTrashTool()"><option value="all">Tất cả</option></select></div>
 <div class="field room-filter"><label for="roomStatus">Thanh toán</label><select id="roomStatus" onchange="filterTrashTool()"><option value="all">Tất cả</option><option value="unpaid">Chưa thu</option><option value="partial">Thu một phần</option><option value="paid">Đã thu đủ</option></select></div>
 <div class="field room-filter"><label for="roomKeyword">Tìm phòng / khoản khác</label><input id="roomKeyword" type="text" autocomplete="off" oninput="filterTrashTool()" /></div>
 <div class="field tx-filter">
@@ -2254,6 +2255,6 @@
         </div>
       </div>
     </div>
-    <script type="module" src="app.js?v=20270101-22"></script>
+    <script type="module" src="app.js?v=20270101-23"></script>
   </body>
 </html>

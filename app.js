@@ -779,6 +779,7 @@ const firebaseConfig = {
       let accountScreenAdminMode = false;
 
       let accounts = [];
+      let hiddenAccounts = [];
 
       let accountCategories = [];
 
@@ -1869,6 +1870,7 @@ const firebaseConfig = {
 
         const snapshot = await getDocsFromServer(collection(db, "accounts"));
 
+        hiddenAccounts = [];
         const loadedAccounts = snapshot.docs
           .map((item) => ({
             id: item.id,
@@ -1876,7 +1878,13 @@ const firebaseConfig = {
           }))
           .sort((a, b) =>
             String(a.name || "").localeCompare(String(b.name || "")),
-          );
+          )
+          // Tài khoản đã ẩn được tách riêng, dữ liệu vẫn còn trên Firebase
+          .filter((account) => {
+            if (!account.deletedAt) return true;
+            hiddenAccounts.push(account);
+            return false;
+          });
 
         // Account cũ chưa có role:
         // nếu chưa có Admin nào thì Account đầu tiên sẽ trở thành Admin.
@@ -2656,7 +2664,7 @@ const firebaseConfig = {
         window.resetTrashTool();
         trashEl("trashSource").value = "all";
         trashEl("trashCategory").value = "all";
-        ["roomKind", "roomName", "roomStatus"].forEach(
+        ["roomKind", "trashRoomName", "roomStatus"].forEach(
           (id) => (trashEl(id).value = "all"),
         );
         ["roomFrom", "roomTo", "roomKeyword"].forEach(
@@ -2853,7 +2861,7 @@ const firebaseConfig = {
         const from = value("roomFrom");
         const to = value("roomTo");
         const type = value("roomKind");
-        const name = value("roomName");
+        const name = value("trashRoomName");
         const status = value("roomStatus");
         const keyword = value("roomKeyword").trim().toLowerCase();
         const source = value("trashSource");
@@ -3031,7 +3039,7 @@ const firebaseConfig = {
         };
         const { banks, categories } = trashToolLoaded;
         fill(
-          "roomName",
+          "trashRoomName",
           [...new Set(trashToolItems.map(({ data }) => data.roomName))]
             .filter(Boolean)
             .sort((a, b) => a.localeCompare(b, "vi", { numeric: true }))
@@ -4113,6 +4121,7 @@ const firebaseConfig = {
           }
 
           message.textContent = "";
+          renderHiddenAccounts();
           renderBackupAccountOptions();
           renderFeatureAccountOptions();
 
@@ -4221,6 +4230,25 @@ const firebaseConfig = {
                         <div class="admin-account-action-inner">
 
                           <div class="field">
+                            <label>Tên tài khoản</label>
+                            <input
+                              type="text"
+                              data-rename-input="${id}"
+                              value="${name}"
+                              maxlength="50"
+                              autocomplete="off"
+                            />
+                          </div>
+
+                          <button
+                            type="button"
+                            class="secondary-btn"
+                            data-rename-account="${id}"
+                          >
+                            ✏️ Lưu tên mới
+                          </button>
+
+                          <div class="field">
                             <label>Vai trò</label>
 
                             <select
@@ -4263,6 +4291,12 @@ const firebaseConfig = {
                           >
                             🔑 Đặt lại khóa ứng dụng
                           </button>
+
+                          ${
+                            isCurrent || account.id === adminSessionId
+                              ? ""
+                              : `<button type="button" class="secondary-btn admin-delete-btn" data-delete-account="${id}">🙈 Ẩn tài khoản</button>`
+                          }
 
                         </div>
                       </div>
@@ -4330,6 +4364,29 @@ const firebaseConfig = {
               }
             });
           });
+          // Đổi tên / xoá tài khoản
+          list.querySelectorAll("[data-rename-account]").forEach((button) => {
+            const accountId = button.dataset.renameAccount;
+            const input = list.querySelector(
+              `[data-rename-input="${accountId}"]`,
+            );
+            button.addEventListener("click", () =>
+              window.renameAccount(accountId, input.value),
+            );
+            input.addEventListener("keydown", (event) => {
+              if (event.key !== "Enter" || event.isComposing) return;
+              event.preventDefault();
+              input.blur();
+              button.click();
+            });
+          });
+
+          list.querySelectorAll("[data-delete-account]").forEach((button) => {
+            button.addEventListener("click", () =>
+              window.deleteAccount(button.dataset.deleteAccount),
+            );
+          });
+
           // =====================================
           // ĐỔI ROLE
           // =====================================
@@ -4364,6 +4421,253 @@ const firebaseConfig = {
       /* =====================================
    UPDATE ACCOUNT ROLE
 ===================================== */
+
+      const canManageAccounts = () =>
+        Boolean(db) &&
+        isAppUnlocked &&
+        Boolean(currentAccountId) &&
+        currentAccountRole === "admin";
+
+      const showAccountError = (title, message) =>
+        window.showAppDialog({ title, message, type: "warning" });
+
+      window.renameAccount = async function (accountId, value) {
+        if (!canManageAccounts()) return;
+        const name = value.trim();
+
+        try {
+          await loadAccounts();
+          const account = accounts.find((item) => item.id === accountId);
+          if (!account) throw new Error("Không tìm thấy tài khoản.");
+
+          if (!name) {
+            await showAccountError("Chưa đổi được tên", "Vui lòng nhập tên tài khoản.");
+            return;
+          }
+          if (name === account.name) return;
+
+          const duplicate = accounts.some(
+            (item) =>
+              item.id !== accountId &&
+              (item.name || "").trim().toLowerCase() === name.toLowerCase(),
+          );
+          if (duplicate) {
+            await showAccountError("Chưa đổi được tên", "Đã có tài khoản khác dùng tên này.");
+            return;
+          }
+
+          if (!canManageAccounts()) return;
+          await updateDoc(doc(db, "accounts", accountId), {
+            name,
+            updatedAt: serverTimestamp(),
+          });
+
+          if (accountId === currentAccountId) {
+            currentAccountName = name;
+            updateCurrentAccountButton();
+            updateSettingsAccountName();
+            updateCategorySettingsAccountName();
+            updateAdminViewBanner();
+          }
+
+          await renderAdminAccountSettings();
+          renderAccountList();
+          await window.showAppDialog({
+            title: "Đổi tên thành công",
+            message: 'Tài khoản đã được đổi tên thành "' + name + '".',
+            type: "success",
+          });
+        } catch (error) {
+          console.error("Rename account error:", error);
+          await showAccountError("Không thể đổi tên", error.message || "Lỗi không xác định.");
+        }
+      };
+
+      window.deleteAccount = async function (accountId) {
+        // Không cho xoá tài khoản đang dùng, nên luôn còn ít nhất một Admin
+        const isSelf = () =>
+          accountId === currentAccountId || accountId === adminSessionId;
+        if (!canManageAccounts() || isSelf()) return;
+
+        try {
+          await loadAccounts();
+          const account = accounts.find((item) => item.id === accountId);
+          if (!account) throw new Error("Không tìm thấy tài khoản.");
+          const name = account.name || "Tài khoản chưa đặt tên";
+
+          const confirmed = await window.showAppDialog({
+            title: "Ẩn tài khoản?",
+            message:
+              'Tài khoản "' +
+              name +
+              '" sẽ bị ẩn khỏi ứng dụng. Dữ liệu vẫn được giữ lại.\n\n' +
+              'Bạn có thể khôi phục trong mục "Tài khoản đã ẩn".',
+            type: "danger",
+            confirm: true,
+            confirmText: "Ẩn tài khoản",
+            cancelText: "Hủy",
+          });
+          if (!confirmed || !canManageAccounts() || isSelf()) return;
+
+          await updateDoc(doc(db, "accounts", accountId), {
+            deletedAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+
+          await renderAdminAccountSettings();
+          renderAccountList();
+          await window.showAppDialog({
+            title: "Đã ẩn tài khoản",
+            message: 'Tài khoản "' + name + '" đã được ẩn.',
+            type: "success",
+          });
+        } catch (error) {
+          console.error("Delete account error:", error);
+          await showAccountError("Không thể ẩn tài khoản", error.message || "Lỗi không xác định.");
+        }
+      };
+
+      function renderHiddenAccounts() {
+        const box = document.getElementById("adminHiddenAccounts");
+        if (!box) return;
+
+        if (!canManageAccounts() || !hiddenAccounts.length) {
+          box.innerHTML = "";
+          return;
+        }
+
+        const wasOpen = box.querySelector("details")?.open;
+        box.innerHTML = `
+          <details class="hidden-accounts"${wasOpen ? " open" : ""}>
+            <summary>🙈 Tài khoản đã ẩn (${hiddenAccounts.length})</summary>
+            ${hiddenAccounts
+              .map(
+                (account) => `
+                  <div class="hidden-account">
+                    <strong>${escapeHtml(account.name || "Tài khoản chưa đặt tên")}</strong>
+                    <button type="button" class="secondary-btn" data-restore-account="${escapeHtml(account.id)}">↩️ Khôi phục</button>
+                    <button type="button" class="secondary-btn hidden-account-purge" data-purge-account="${escapeHtml(account.id)}">🗑️ Xoá vĩnh viễn</button>
+                  </div>`,
+              )
+              .join("")}
+          </details>`;
+
+        box.querySelectorAll("[data-restore-account]").forEach((button) => {
+          button.addEventListener("click", () =>
+            restoreHiddenAccount(button.dataset.restoreAccount),
+          );
+        });
+        box.querySelectorAll("[data-purge-account]").forEach((button) => {
+          button.addEventListener("click", () =>
+            purgeAccount(button.dataset.purgeAccount),
+          );
+        });
+      }
+
+      async function restoreHiddenAccount(accountId) {
+        if (!canManageAccounts()) return;
+        try {
+          await updateDoc(doc(db, "accounts", accountId), {
+            deletedAt: null,
+            updatedAt: serverTimestamp(),
+          });
+          await renderAdminAccountSettings();
+          renderAccountList();
+        } catch (error) {
+          console.error("Restore account error:", error);
+          await showAccountError("Không thể khôi phục", error.message || "Lỗi không xác định.");
+        }
+      }
+
+      let purgeBusy = false;
+
+      async function purgeAccount(accountId) {
+        if (!canManageAccounts() || purgeBusy) return;
+        purgeBusy = true;
+
+        try {
+          // Chỉ xoá được tài khoản đang ở trạng thái ẩn
+          await loadAccounts();
+          const account = hiddenAccounts.find((item) => item.id === accountId);
+          if (!account) {
+            await renderAdminAccountSettings();
+            return;
+          }
+          const name = account.name || "Tài khoản chưa đặt tên";
+
+          const ask = (title, message, confirmText) =>
+            window.showAppDialog({
+              title,
+              message,
+              type: "danger",
+              confirm: true,
+              confirmText,
+              cancelText: "Hủy",
+            });
+
+          if (
+            !(await ask(
+              "Xoá vĩnh viễn?",
+              'Toàn bộ giao dịch, tiền phòng, cài đặt và thông báo của "' +
+                name +
+                '" sẽ bị xoá.\n\nKhông thể khôi phục. Muốn giữ bản sao lưu thì bấm Hủy, khôi phục tài khoản rồi sao lưu trước.',
+              "Tiếp tục",
+            ))
+          )
+            return;
+          if (
+            !(await ask(
+              "Xác nhận lần cuối",
+              'Xoá vĩnh viễn "' + name + '"?',
+              "Xoá vĩnh viễn",
+            ))
+          )
+            return;
+          if (!canManageAccounts()) return;
+
+          const message = document.getElementById("adminAccountMessage");
+          message.textContent = "Đang xoá dữ liệu, đừng đóng trang...";
+
+          // Firestore không tự xoá dữ liệu con, phải xoá từng nhóm
+          const refs = [];
+          for (const path of [...BACKUP_COLLECTIONS, "trash", "settings"]) {
+            const snapshot = await getDocsFromServer(
+              collection(db, "accounts", accountId, path),
+            );
+            snapshot.docs.forEach((item) => refs.push(item.ref));
+          }
+          const notifications = await getDocsFromServer(
+            collection(db, "notifications"),
+          );
+          notifications.docs.forEach((item) => {
+            if (item.data().accountId === accountId) refs.push(item.ref);
+          });
+          // Xoá tài khoản sau cùng: nếu lỗi giữa chừng vẫn bấm xoá lại được
+          refs.push(doc(db, "accounts", accountId));
+
+          for (let start = 0; start < refs.length; start += 400) {
+            const batch = writeBatch(db);
+            refs.slice(start, start + 400).forEach((ref) => batch.delete(ref));
+            await batch.commit();
+          }
+
+          await renderAdminAccountSettings();
+          await window.showAppDialog({
+            title: "Đã xoá vĩnh viễn",
+            message: 'Tài khoản "' + name + '" và dữ liệu của nó đã được xoá.',
+            type: "success",
+          });
+        } catch (error) {
+          console.error("Purge account error:", error);
+          await renderAdminAccountSettings();
+          await showAccountError(
+            "Chưa xoá xong",
+            (error.message || "Lỗi không xác định.") + "\n\nBạn có thể bấm xoá lại.",
+          );
+        } finally {
+          purgeBusy = false;
+        }
+      }
 
       window.updateAccountRole = async function (accountId, newRole) {
         if (
@@ -4958,6 +5262,7 @@ const firebaseConfig = {
         if (adminAccountList) {
           adminAccountList.innerHTML = "";
         }
+        document.getElementById("adminHiddenAccounts").innerHTML = "";
 
         if (adminAccountMessage) {
           adminAccountMessage.textContent = "";
@@ -9132,7 +9437,7 @@ const firebaseConfig = {
                             <button
                               type="button"
                               class="rr-payment-btn"
-                              style="background:var(--income);color:var(--card);border-color:var(--income)"
+                              style="background:var(--income);color:#ffffff;border-color:var(--income)"
                               onclick="recordRoomRentPayment('${room.id}', '${month}', 'full')"
                             >
                               ✓ Thu đủ
@@ -9151,7 +9456,7 @@ const firebaseConfig = {
                             <button
                               type="button"
                               class="rr-payment-btn"
-                              style="background:var(--income);color:var(--card);border-color:var(--income)"
+                              style="background:var(--income);color:#ffffff;border-color:var(--income)"
                               onclick="recordRoomRentPayment('${room.id}', '${month}', 'full')"
                             >
                               ✓ Thu đủ

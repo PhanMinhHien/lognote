@@ -4644,3 +4644,34 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Nút xoá tài khoản */
+.admin-account-action-inner > .admin-delete-btn {
+  color: var(--expense);
+  background-color: var(--expense-bg);
+  border-color: var(--expense);
+}
+
+/* Danh sách tài khoản đã ẩn */
+.hidden-accounts {
+  margin-top: 14px;
+}
+.hidden-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.hidden-account strong {
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}
+.hidden-account button {
+  flex: 1;
+}
+.hidden-account > .hidden-account-purge {
+  color: var(--expense);
+  border-color: var(--expense);
+}
