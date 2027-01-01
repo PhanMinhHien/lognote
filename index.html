@@ -11,7 +11,7 @@
     </script>
     <title>Sổ thu chi cá nhân</title>
     <meta name="theme-color" content="#0a131b" />
-    <meta name="app-version" content="20270101-23" />
+    <meta name="app-version" content="20270101-24" />
     <script>
       // Có bản mới trên server thì tự tải lại, người dùng không cần xoá cache.
       (async () => {
@@ -27,7 +27,7 @@
         } catch {}
       })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20270101-23" />
+    <link rel="stylesheet" href="style.css?v=20270101-24" />
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -589,6 +589,8 @@
             <div class="settings-description">
               Thống kê Trọ và Kiot theo hóa đơn đã lưu trong tháng.
             </div>
+
+            <div id="roomRentUnpaidMonths"></div>
 
             <div class="field" style="max-width: 260px">
               <label for="roomRentSummaryMonth">Tháng thống kê</label>
@@ -2255,6 +2257,6 @@
         </div>
       </div>
     </div>
-    <script type="module" src="app.js?v=20270101-23"></script>
+    <script type="module" src="app.js?v=20270101-24"></script>
   </body>
 </html>

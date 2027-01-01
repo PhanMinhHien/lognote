@@ -250,6 +250,7 @@
           undo: '<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>',
           pause: '<path d="M8 5v14M16 5v14"/>',
           tag: '<path d="M3 12V3h9l9 9-9 9zM7.5 7.5h.01"/>',
+          hide: '<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 22 12a18 18 0 0 1-3 3.6M6.6 7.6A17 17 0 0 0 2 12s3.5 6 10 6a10 10 0 0 0 4-.8M10 10a3 3 0 0 0 4 4"/>',
           broom: '<path d="m14 10 7-7M8 9l7 7-3 5c-4 0-8-3-9-8z"/>',
         };
         const E = {
@@ -301,6 +302,7 @@
           "↩": "undo",
           "⏸": "pause",
           "🧹": "broom",
+          "🙈": "hide",
           "👋": "",
         };
         const find = new RegExp(
@@ -594,7 +596,8 @@
         arrayRemove,
         deleteField,
       } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
-const firebaseConfig = {
+
+      const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -602,6 +605,7 @@ const firebaseConfig = {
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
+
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -5130,6 +5134,7 @@ const firebaseConfig = {
       function clearRoomRentSensitiveUI() {
         roomRentRooms = [];
         roomRentBills = [];
+        document.getElementById("roomRentUnpaidMonths").innerHTML = "";
 
         roomRentConfig = {
           electricityRate: 4000,
@@ -9160,10 +9165,74 @@ const firebaseConfig = {
         });
       }
 
+      // Liệt kê các tháng còn hóa đơn chưa thu đủ, bấm vào để xem tháng đó
+      function renderRoomRentUnpaidMonths(selectedMonth) {
+        const box = document.getElementById("roomRentUnpaidMonths");
+        if (!box) return;
+
+        // Chỉ tính phòng đang sử dụng, giống bảng thống kê bên dưới
+        const activeRooms = new Map(
+          roomRentRooms
+            .filter((room) => room.isActive !== false)
+            .map((room) => [room.id, room]),
+        );
+        const months = new Map();
+
+        roomRentBills.forEach((bill) => {
+          const room = activeRooms.get(bill.roomId);
+          if (!room || !bill.month) return;
+
+          const total = Number(bill.total || 0);
+          const legacyPaid =
+            Array.isArray(room.paidMonths) &&
+            room.paidMonths.includes(bill.month);
+          const paid = Number(bill.paidAmount ?? (legacyPaid ? total : 0));
+          if (total - paid <= 0) return;
+
+          const entry = months.get(bill.month) || { count: 0, remaining: 0 };
+          entry.count += 1;
+          entry.remaining += total - paid;
+          months.set(bill.month, entry);
+        });
+
+        if (!months.size) {
+          box.innerHTML = "";
+          return;
+        }
+
+        box.innerHTML = `
+          <div class="rr-unpaid">
+            <div class="rr-unpaid-title">⚠️ Tháng chưa thu đủ (${months.size})</div>
+            <div class="rr-unpaid-list">
+              ${[...months]
+                .sort(([a], [b]) => a.localeCompare(b))
+                .map(([month, { count, remaining }]) => {
+                  const [year, number] = month.split("-");
+                  return `
+                    <button type="button" class="rr-unpaid-month${month === selectedMonth ? " active" : ""}" data-unpaid-month="${roomRentEscapeHtml(month)}">
+                      <strong>Tháng ${Number(number)}/${roomRentEscapeHtml(year)}</strong>
+                      <span>${count} phòng/kiot · còn ${roomRentMoney(remaining)}</span>
+                    </button>`;
+                })
+                .join("")}
+            </div>
+          </div>`;
+
+        box.querySelectorAll("[data-unpaid-month]").forEach((button) => {
+          button.addEventListener("click", () => {
+            document.getElementById("roomRentSummaryMonth").value =
+              button.dataset.unpaidMonth;
+            window.changeRoomRentSummaryMonth();
+          });
+        });
+      }
+
       function renderRoomRentSummary() {
         const month =
           document.getElementById("roomRentSummaryMonth")?.value ||
           roomRentCurrentMonth();
+
+        renderRoomRentUnpaidMonths(month);
 
         const typeConfigs = [
           {
