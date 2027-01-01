@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="vi" style="color-scheme: dark; background: #081226">
+<html lang="vi" style="color-scheme: dark; background: #0a131b">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Money Log</title>
-    <meta name="theme-color" content="#081226" />
-    <meta name="app-version" content="20270101-1" />
+    <title>Sổ thu chi cá nhân</title>
+    <meta name="theme-color" content="#0a131b" />
+    <meta name="app-version" content="20270101-10" />
     <script>
       // Có bản mới trên server thì tự tải lại, người dùng không cần xoá cache.
       (async () => {
@@ -21,7 +21,7 @@
         } catch {}
       })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20270101-1" />
+    <link rel="stylesheet" href="style.css?v=20270101-10" />
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -31,15 +31,14 @@
     <div id="appStartupScreen">
       <div class="app-startup-card">
         <div class="app-startup-icon">🔐</div>
-        <div class="app-startup-title">Money Log</div>
+        <div class="app-startup-title">Sổ thu chi</div>
         <div class="app-startup-text">Đang kiểm tra...</div>
       </div>
     </div>
     <div class="app">
       <aside class="sidebar">
         <div class="brand">
-          <div class="brand-title">💰 Money Log</div>
-          <div class="brand-subtitle">Sổ thu chi cá nhân</div>
+          <div class="brand-title">💰 Sổ thu chi</div>
         </div>
 
         <nav class="nav">
@@ -1175,7 +1174,7 @@
             <div>
               <div class="page-title">⚙️ Cài đặt</div>
               <div class="page-subtitle">
-                Quản lý bảo mật và cài đặt Money Log
+                Quản lý bảo mật và cài đặt Sổ thu chi cá nhân
               </div>
             </div>
           </div>
@@ -1719,7 +1718,7 @@
     <div id="appLockScreen" class="app-lock-screen hidden">
       <div class="app-lock-card">
         <div class="app-lock-icon">🔐</div>
-        <div id="lockTitle" class="app-lock-title">Money Log đang khóa</div>
+        <div id="lockTitle" class="app-lock-title">Sổ thu chi cá nhân đang khóa</div>
         <div id="lockDescription" class="app-lock-description">
           Nhập mật khẩu để xem dữ liệu thu chi.
         </div>
@@ -2246,6 +2245,6 @@
         </div>
       </div>
     </div>
-    <script type="module" src="app.js?v=20270101-1"></script>
+    <script type="module" src="app.js?v=20270101-10"></script>
   </body>
 </html>

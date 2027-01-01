@@ -39,7 +39,7 @@
 
         // Thanh trên + menu trượt
         const bar = el(
-          `<div class="m-bar"><button type="button" class="m-menu" aria-label="Mở menu" aria-expanded="false">☰</button><div class="m-bar-title">💰 Money Log</div><button type="button" class="m-add" data-feature="addTransaction" aria-label="Thêm giao dịch">+</button></div>`,
+          `<div class="m-bar"><button type="button" class="m-menu" aria-label="Mở menu" aria-expanded="false">☰</button><div class="m-bar-title">💰 Sổ thu chi</div><button type="button" class="m-add" data-feature="addTransaction" aria-label="Thêm giao dịch">+</button></div>`,
         );
         const backdrop = el(`<div class="m-backdrop"></div>`);
         $(".app").prepend(bar, backdrop);
@@ -473,6 +473,98 @@
 })();
 
 ;
+// ===== LIQUID GLASS (chỉ hiển thị). Muốn bỏ: xoá hết khối này và khối CSS cùng tên. =====
+(() => {
+  // 1. Vệt sáng theo chuột / ngón tay
+  const glass = ".card, .primary-btn, .secondary-btn, .theme-btn, .nav-btn";
+  let lit = null;
+  const clear = () => {
+    lit?.style.removeProperty("--mx");
+    lit?.style.removeProperty("--my");
+    lit = null;
+  };
+  const move = (e) => {
+    const target = e.target.closest?.(glass);
+    if (target !== lit) clear();
+    if (!target) return;
+    const box = target.getBoundingClientRect();
+    target.style.setProperty("--mx", e.clientX - box.left + "px");
+    target.style.setProperty("--my", e.clientY - box.top + "px");
+    lit = target;
+  };
+  addEventListener("pointermove", move, { passive: true });
+  addEventListener("pointerdown", move, { passive: true });
+  addEventListener("pointercancel", clear);
+  addEventListener("pointerup", (e) => e.pointerType !== "mouse" && clear());
+
+  const tabs = document.querySelector(".ios-tabs");
+  if (!tabs) return;
+
+  // 2. Viên chọn co giãn như giọt nước khi chuyển tab
+  const pill = tabs.querySelector(".ios-pill");
+  let last = tabs.style.getPropertyValue("--index");
+  new MutationObserver(() => {
+    const index = tabs.style.getPropertyValue("--index");
+    if (index === last) return;
+    last = index;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    pill.animate(
+      [{ scale: "1 1" }, { scale: "1.35 0.82" }, { scale: "0.92 1.08" }, { scale: "1 1" }],
+      { duration: 520, easing: "ease-out" },
+    );
+  }).observe(tabs, { attributes: true, attributeFilter: ["style"] });
+
+  // 3. Khúc xạ ở mép thanh tab (Safari / Firefox chưa hỗ trợ, giữ kính mờ thường)
+  if (!navigator.userAgentData) return;
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("width", "0");
+  svg.setAttribute("height", "0");
+  svg.setAttribute("aria-hidden", "true");
+  svg.style.position = "absolute";
+  svg.innerHTML =
+    '<filter id="lg-refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">' +
+    '<feImage result="map" preserveAspectRatio="none" x="0" y="0"/>' +
+    '<feDisplacementMap in="SourceGraphic" in2="map" scale="36" xChannelSelector="R" yChannelSelector="G"/>' +
+    "</filter>";
+  document.body.append(svg);
+  const image = svg.querySelector("feImage");
+
+  // Bản đồ độ lệch: đỏ = lệch ngang, xanh lá = lệch dọc, mạnh dần về phía mép
+  const draw = () => {
+    const w = tabs.offsetWidth;
+    const h = tabs.offsetHeight;
+    if (!w || !h) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    const data = ctx.createImageData(w, h);
+    const r = h / 2;
+    const bezel = 22;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const dx = x + 0.5 - Math.min(Math.max(x + 0.5, r), w - r);
+        const dy = y + 0.5 - r;
+        const dist = Math.hypot(dx, dy) || 1;
+        const edge = Math.max(0, 1 - Math.max(0, r - dist) / bezel) ** 2;
+        const i = (y * w + x) * 4;
+        data.data[i] = 128 - (dx / dist) * edge * 127;
+        data.data[i + 1] = 128 - (dy / dist) * edge * 127;
+        data.data[i + 2] = 128;
+        data.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(data, 0, 0);
+    image.setAttribute("href", canvas.toDataURL());
+    image.setAttribute("width", w);
+    image.setAttribute("height", h);
+    tabs.classList.add("has-refraction");
+  };
+  new ResizeObserver(draw).observe(tabs);
+})();
+
+;
       import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
 
       import {
@@ -503,7 +595,6 @@ const firebaseConfig = {
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
-      
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -2049,7 +2140,7 @@ const firebaseConfig = {
           );
 
         if (!valid)
-          throw new Error("File này không phải file sao lưu Money Log hợp lệ.");
+          throw new Error("File này không phải file sao lưu Sổ thu chi hợp lệ.");
 
         return backup;
       }
@@ -3968,6 +4059,13 @@ const firebaseConfig = {
         }
       };
 
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        document
+          .querySelectorAll("[data-admin-action-row]")
+          .forEach((row) => (row.style.display = "none"));
+      });
+
       async function renderAdminAccountSettings() {
         const card = document.getElementById("adminAccountSettingsCard");
         const list = document.getElementById("adminAccountList");
@@ -4105,6 +4203,14 @@ const firebaseConfig = {
                         class="admin-account-action-panel"
                         data-action-panel="${id}"
                       >
+                        <div class="admin-sheet-head">
+                          <div>
+                            <div class="admin-sheet-title">${name}</div>
+                            <div class="admin-sheet-sub">${roleText}${isCurrent ? " · Đang dùng" : ""}</div>
+                          </div>
+                          <button type="button" class="admin-sheet-close" data-close-action aria-label="Đóng">✕</button>
+                        </div>
+
                         <div class="admin-account-action-inner">
 
                           <div class="field">
@@ -4166,6 +4272,18 @@ const firebaseConfig = {
           // =====================================
           // TOGGLE ACTION PANEL
           // =====================================
+
+          // Đóng popup khi bấm ✕ hoặc bấm ra vùng tối phía ngoài
+          list.querySelectorAll("[data-admin-action-row]").forEach((row) => {
+            row.addEventListener("click", (event) => {
+              if (
+                event.target.tagName === "TD" ||
+                event.target.closest("[data-close-action]")
+              ) {
+                row.style.display = "none";
+              }
+            });
+          });
 
           list.querySelectorAll("[data-account-action]").forEach((button) => {
             button.addEventListener("click", () => {
@@ -4606,7 +4724,7 @@ const firebaseConfig = {
 
         document.getElementById("lockTitle").textContent = setupMode
           ? "Tạo khóa ứng dụng"
-          : "Money Log đang khóa";
+          : "Sổ thu chi đang khóa";
 
         document.getElementById("lockDescription").textContent = setupMode
           ? "Tạo mật khẩu để bảo vệ tài khoản này."
@@ -8972,7 +9090,7 @@ const firebaseConfig = {
                             <button
                               type="button"
                               class="rr-payment-btn"
-                              style="background:var(--income);color:#fff;border-color:var(--income)"
+                              style="background:var(--income);color:var(--card);border-color:var(--income)"
                               onclick="recordRoomRentPayment('${room.id}', '${month}', 'full')"
                             >
                               ✓ Thu đủ
@@ -8991,7 +9109,7 @@ const firebaseConfig = {
                             <button
                               type="button"
                               class="rr-payment-btn"
-                              style="background:var(--income);color:#fff;border-color:var(--income)"
+                              style="background:var(--income);color:var(--card);border-color:var(--income)"
                               onclick="recordRoomRentPayment('${room.id}', '${month}', 'full')"
                             >
                               ✓ Thu đủ
@@ -10213,7 +10331,8 @@ const firebaseConfig = {
         }
 
         const canvas = document.getElementById("weeklyChart");
-        const isDark = document.body.classList.contains("dark");
+        const styles = getComputedStyle(document.body);
+        const token = (name) => styles.getPropertyValue(name).trim();
 
         if (weeklyChart) weeklyChart.destroy();
 
@@ -10225,13 +10344,13 @@ const firebaseConfig = {
               {
                 label: "Thu",
                 data: incomeData,
-                backgroundColor: isDark ? "#4ade80" : "#16a34a",
+                backgroundColor: token("--income"),
                 borderRadius: 6,
               },
               {
                 label: "Chi",
                 data: expenseData,
-                backgroundColor: isDark ? "#f87171" : "#dc2626",
+                backgroundColor: token("--expense"),
                 borderRadius: 6,
               },
             ],
@@ -10247,19 +10366,21 @@ const firebaseConfig = {
               legend: {
                 position: "bottom",
                 labels: {
-                  color: isDark ? "#eaf0fc" : "#0f1f3d",
+                  color: token("--text"),
                 },
               },
             },
             scales: {
               x: {
                 grid: { display: false },
-                ticks: { color: isDark ? "#9fb0d3" : "#5b6b8c" },
+                ticks: { color: token("--muted") },
               },
               y: {
                 beginAtZero: true,
+                grid: { color: token("--border") },
+                border: { display: false },
                 ticks: {
-                  color: isDark ? "#9fb0d3" : "#5b6b8c",
+                  color: token("--muted"),
                   callback: (value) => formatCompactMoney(value),
                 },
               },
@@ -10761,7 +10882,10 @@ const firebaseConfig = {
       window.toggleTheme = function () {
         const isDark = document.body.classList.toggle("dark");
         document.documentElement.style.colorScheme = isDark ? "dark" : "light";
-        document.documentElement.style.background = isDark ? "#081226" : "#eef3fb";
+        document.documentElement.style.background = isDark ? "#0a131b" : "#f2f7fa";
+        document
+          .querySelector('meta[name="theme-color"]')
+          ?.setAttribute("content", isDark ? "#0a131b" : "#f2f7fa");
         updateThemeButton();
         renderWeeklyChart();
       };
