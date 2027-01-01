@@ -5169,7 +5169,7 @@ const firebaseConfig = {
             }
 
             return `
-        <div class="noti-item ${tone}${unreadClass}">
+        <div class="noti-item ${tone}${unreadClass}" data-noti-id="${notification.id}"${unreadClass ? ' role="button" tabindex="0"' : ""}>
           <div class="noti-icon">${actionIcon}</div>
           <div class="noti-body">
             <div class="noti-title"><strong>${accountName}</strong> ${actionText} ${typeText}</div>
@@ -5265,6 +5265,39 @@ const firebaseConfig = {
           });
         }
       };
+
+      // Bấm vào một thông báo chưa đọc thì đánh dấu đã đọc riêng thông báo đó.
+      // Firestore cập nhật ngay trên máy nên viền sáng và chấm đỏ đổi liền.
+      async function markAdminNotificationRead(id) {
+        if (!db || !isAppUnlocked || currentAccountRole !== "admin") return;
+
+        const notification = adminNotifications.find((item) => item.id === id);
+        if (!notification || notification.read === true) return;
+
+        try {
+          await updateDoc(doc(db, "notifications", id), {
+            read: true,
+            readAt: serverTimestamp(),
+          });
+        } catch (error) {
+          console.error("Mark notification read error:", error);
+        }
+      }
+
+      const notificationList = document.getElementById("adminNotificationList");
+
+      notificationList.addEventListener("click", (event) => {
+        if (event.target.closest(".noti-delete")) return;
+        const item = event.target.closest("[data-noti-id]");
+        if (item) void markAdminNotificationRead(item.dataset.notiId);
+      });
+
+      notificationList.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        if (!event.target.matches("[data-noti-id]")) return;
+        event.preventDefault();
+        void markAdminNotificationRead(event.target.dataset.notiId);
+      });
 
       window.markAllAdminNotificationsRead = async function () {
         if (!db || !isAppUnlocked || currentAccountRole !== "admin") {

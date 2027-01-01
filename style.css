@@ -4638,3 +4638,9 @@
     font-size: 16px !important;
   }
 }
+
+/* Thông báo chưa đọc bấm được */
+.noti-item.is-unread {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
