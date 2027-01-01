@@ -3703,15 +3703,6 @@
       .sidebar .account-menu {
         bottom: 164px;
       }
-      .admin-view-banner {
-        background: var(--warning-bg);
-        color: var(--warning);
-        border: 1px solid var(--warning);
-      }
-      .admin-view-banner button {
-        background: var(--warning);
-        color: var(--card);
-      }
 
       /* Con số thẳng cột, dễ so sánh */
       .kpi-value,
