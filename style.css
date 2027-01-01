@@ -4613,3 +4613,21 @@
           transform: translateY(100%);
         }
       }
+
+      /* Điện thoại: bỏ hẳn cách dàn kiểu bảng. Safari có thể xếp các thẻ
+         (display: grid) thành nhiều cột sau khi một dòng table-row bật rồi tắt. */
+      @media (max-width: 760px) {
+        .admin-account-table,
+        .admin-account-table tbody {
+          display: block;
+          width: 100%;
+        }
+        .admin-account-table tbody tr[data-admin-account-row] {
+          width: 100%;
+          margin: 0 0 12px;
+        }
+        .admin-account-table tbody tr[data-admin-action-row][style*="table-row"],
+        .admin-account-table tbody tr[data-admin-action-row][style*="table-row"] > td {
+          display: block !important;
+        }
+      }
