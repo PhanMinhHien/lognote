@@ -9090,7 +9090,7 @@ const firebaseConfig = {
                             <button
                               type="button"
                               class="rr-payment-btn"
-                              style="background:var(--income);color:var(--card);border-color:var(--income)"
+                              style="background:var(--income);color:#ffffff;border-color:var(--income)"
                               onclick="recordRoomRentPayment('${room.id}', '${month}', 'full')"
                             >
                               ✓ Thu đủ
@@ -9109,7 +9109,7 @@ const firebaseConfig = {
                             <button
                               type="button"
                               class="rr-payment-btn"
-                              style="background:var(--income);color:var(--card);border-color:var(--income)"
+                              style="background:var(--income);color:#ffffff;border-color:var(--income)"
                               onclick="recordRoomRentPayment('${room.id}', '${month}', 'full')"
                             >
                               ✓ Thu đủ
