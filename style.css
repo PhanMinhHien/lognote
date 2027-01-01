@@ -4631,3 +4631,46 @@
           display: block !important;
         }
       }
+
+/* ==========================================
+   MOBILE MODAL - SAFARI TAP FIX
+========================================== */
+
+@media (max-width: 760px) {
+
+  /* Đảm bảo backdrop nhận được thao tác chạm */
+  .modal-backdrop,
+  .rr-room-modal-backdrop {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .modal-backdrop.show,
+  .rr-room-modal-backdrop.show {
+    pointer-events: auto !important;
+    isolation: isolate;
+  }
+
+  /* Khung popup luôn nhận thao tác */
+  .modal-backdrop.show > *,
+  .rr-room-modal-backdrop.show > * {
+    position: relative;
+    z-index: 1;
+    pointer-events: auto !important;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Các thành phần bên trong popup */
+  .modal-backdrop.show button,
+  .modal-backdrop.show input,
+  .modal-backdrop.show select,
+  .modal-backdrop.show textarea,
+  .rr-room-modal-backdrop.show button,
+  .rr-room-modal-backdrop.show input,
+  .rr-room-modal-backdrop.show select,
+  .rr-room-modal-backdrop.show textarea {
+    pointer-events: auto !important;
+    touch-action: manipulation;
+  }
+
+}
