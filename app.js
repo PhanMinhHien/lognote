@@ -4987,6 +4987,11 @@
 
         lockActionInProgress = true;
 
+        const notice = document.getElementById("accountScreenError");
+        const choices = document.querySelectorAll("#accountList button");
+        notice.textContent = "Đang tải tài khoản...";
+        choices.forEach((button) => (button.disabled = true));
+
         try {
           currentAccountId = account.id;
           currentAccountName = account.name || "Tài khoản";
@@ -5024,6 +5029,8 @@
     */
           hideAccountScreen();
         } finally {
+          notice.textContent = "";
+          choices.forEach((button) => (button.disabled = false));
           lockActionInProgress = false;
         }
       }
@@ -5762,6 +5769,23 @@
 
         lockActionInProgress = true;
 
+        const submitButton = document.getElementById("lockSubmitBtn");
+        const idleText = submitButton.textContent;
+        submitButton.disabled = true;
+        submitButton.textContent = "Đang mở khóa...";
+        document.getElementById("lockError").textContent = "";
+        const slowTimer = setTimeout(() => {
+          document.getElementById("lockError").textContent =
+            "Mạng đang yếu, vui lòng chờ thêm hoặc tải lại trang.";
+        }, 10000);
+        const resetButton = () => {
+          clearTimeout(slowTimer);
+          submitButton.disabled = false;
+          submitButton.textContent = isSettingUpPassword
+            ? idleText
+            : "Mở khóa";
+        };
+
         try {
           const password = document.getElementById("lockPassword").value;
 
@@ -5814,9 +5838,10 @@
           // UPDATE LAST LOGIN
           // =====================================
 
-          await updateDoc(doc(db, "accounts", currentAccountId), {
+          // Chạy ngầm: mạng chậm cũng không phải đứng chờ
+          void updateDoc(doc(db, "accounts", currentAccountId), {
             lastLoginAt: serverTimestamp(),
-          });
+          }).catch((error) => console.error("Last login error:", error));
 
           // Refresh Admin Account Management after successful unlock
           await loadAccounts();
@@ -5827,6 +5852,8 @@
 
           localStorage.setItem(LOCK_EXPIRY_KEY, String(lockExpiry));
 
+          clearTimeout(slowTimer);
+          document.getElementById("lockError").textContent = "";
           hideLockScreen();
 
           updateCurrentAccountButton();
@@ -5847,6 +5874,7 @@
             "Không thể xác thực hoặc lưu mật khẩu trên Firebase.\n" +
             (error.message || "Vui lòng kiểm tra Firestore Rules.");
         } finally {
+          resetButton();
           lockActionInProgress = false;
         }
       }
@@ -7185,7 +7213,7 @@
                 : "Chi") +
             "\nSố tiền: " +
             formatMoney(transaction.amount) +
-            "\n\nThao tác này không thể hoàn tác.",
+            "\n\nGiao dịch sẽ vào thùng rác, Admin có thể khôi phục.",
           type: "danger",
           confirm: true,
           confirmText: "Xóa giao dịch",
@@ -7195,8 +7223,20 @@
         if (!confirmed) return;
 
         try {
-          // Xóa giao dịch khỏi Firebase
-          await deleteDoc(getAccountTransactionRef(id));
+          // Chuyển vào thùng rác, cùng định dạng với xóa hàng loạt
+          const liveRef = getAccountTransactionRef(id);
+          const snapshot = await getDoc(liveRef);
+          if (!snapshot.exists()) {
+            throw new Error("Giao dịch này không còn tồn tại.");
+          }
+          const batch = writeBatch(db);
+          batch.set(doc(db, "accounts", currentAccountId, "trash", id), {
+            data: snapshot.data(),
+            deletedAt: serverTimestamp(),
+            deletedByName: currentAccountName,
+          });
+          batch.delete(liveRef);
+          await batch.commit();
 
           // Tạo notification cho Admin
           await createAdminTransactionNotification(
@@ -7207,7 +7247,7 @@
 
           await window.showAppDialog({
             title: "Đã xóa giao dịch",
-            message: "Giao dịch đã được xóa thành công.",
+            message: "Giao dịch đã được chuyển vào thùng rác.",
             type: "success",
           });
         } catch (error) {
@@ -8090,6 +8130,34 @@
             title: "Đơn giá không hợp lệ",
             message:
               "Vui lòng kiểm tra lại tiền thuê, tiền rác, giá điện và giá nước.",
+            type: "warning",
+          });
+          return;
+        }
+
+        // Phòng và kiot không được trùng tên (không phân biệt hoa thường, khoảng trắng thừa)
+        const nameKey = (value) =>
+          String(value || "")
+            .normalize("NFC")
+            .trim()
+            .replace(/\s+/g, " ")
+            .toLowerCase();
+        const duplicate = roomRentRooms.find(
+          (room) =>
+            room.id !== editingRoomRentRoomId &&
+            nameKey(room.name) === nameKey(name),
+        );
+        if (duplicate) {
+          await window.showAppDialog({
+            title: "Trùng tên",
+            message:
+              "Đã có " +
+              (duplicate.type === "kiot" ? "kiot" : "phòng") +
+              ' tên "' +
+              duplicate.name +
+              '"' +
+              (duplicate.isActive === false ? " (đã ngừng sử dụng)" : "") +
+              ". Vui lòng đặt tên khác.",
             type: "warning",
           });
           return;
@@ -11742,3 +11810,25 @@
     }, 300);
   });
 })();
+
+;
+// ===== CHỐNG BẤM TRÙNG khi mạng chậm =====
+[
+  ["createAccount", "#createAccountForm .primary-btn"],
+  ["saveRoomRentRoom", "#saveRoomBtn"],
+].forEach(([name, selector]) => {
+  const run = window[name];
+  let busy = false;
+  window[name] = async (...args) => {
+    if (busy) return;
+    busy = true;
+    const button = document.querySelector(selector);
+    if (button) button.disabled = true;
+    try {
+      await run(...args);
+    } finally {
+      busy = false;
+      if (button) button.disabled = false;
+    }
+  };
+});
