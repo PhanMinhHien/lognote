@@ -4622,3 +4622,10 @@
           display: block !important;
         }
       }
+
+/* Safari iOS tự phóng to khi chạm ô chữ nhỏ hơn 16px */
+@media (max-width: 760px) {
+  #bulkColumn {
+    font-size: 16px;
+  }
+}

@@ -417,6 +417,8 @@
   small.className = "ios-small-title";
   bar.append(small);
   const syncTitle = () => {
+    // Đang khóa nền cho popup thì scrollY = 0, giữ nguyên tiêu đề
+    if (document.body.classList.contains("popup-open")) return;
     const title = document.querySelector(".page.active .page-title");
     const passed = Boolean(title?.offsetHeight) && title.getBoundingClientRect().bottom < bar.getBoundingClientRect().bottom;
     if (passed && small.dataset.text !== title.innerHTML) {
@@ -453,13 +455,19 @@
     sheet.addEventListener("touchstart", (e) => {
       const y = e.touches[0].clientY;
       if (!mobile.matches || e.target.closest("button, input, select, textarea")) return;
-      if (y - sheet.getBoundingClientRect().top > 72) return;
+      if (sheet.scrollTop > 0 || y - sheet.getBoundingClientRect().top > 72) return;
       start = y;
     }, { passive: true });
     sheet.addEventListener("touchmove", (e) => {
       if (start === null) return;
+      const move = e.touches[0].clientY - start;
+      // Vuốt lên thì để trình duyệt cuộn khung như bình thường
+      if (distance === 0 && move <= 0) {
+        start = null;
+        return;
+      }
       e.preventDefault();
-      distance = Math.max(0, e.touches[0].clientY - start);
+      distance = Math.max(0, move);
       sheet.style.transition = "none";
       sheet.style.transform = `translateY(${distance}px)`;
     }, { passive: false });
@@ -587,7 +595,7 @@
         deleteField,
       } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
-const firebaseConfig = {
+      const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -1840,12 +1848,12 @@ const firebaseConfig = {
       };
 
       window.showCreateAccountForm = function () {
-        document.getElementById("createAccountForm").style.display = "block";
+        document.getElementById("createAccountModal").classList.add("show");
 
         document.getElementById("newAccountName").focus();
       };
       window.hideCreateAccountForm = function () {
-        document.getElementById("createAccountForm").style.display = "none";
+        document.getElementById("createAccountModal").classList.remove("show");
 
         document.getElementById("newAccountName").value = "";
         document.getElementById("newAccountPassword").value = "";
@@ -4941,6 +4949,8 @@ const firebaseConfig = {
         const adminAccountMessage = document.getElementById(
           "adminAccountMessage",
         );
+
+        window.hideCreateAccountForm();
 
         if (adminAccountCard) {
           adminAccountCard.style.display = "none";
@@ -9090,7 +9100,7 @@ const firebaseConfig = {
                             <button
                               type="button"
                               class="rr-payment-btn"
-                              style="background:var(--income);color:#ffffff;border-color:var(--income)"
+                              style="background:var(--income);color:var(--card);border-color:var(--income)"
                               onclick="recordRoomRentPayment('${room.id}', '${month}', 'full')"
                             >
                               ✓ Thu đủ
@@ -9109,7 +9119,7 @@ const firebaseConfig = {
                             <button
                               type="button"
                               class="rr-payment-btn"
-                              style="background:var(--income);color:#ffffff;border-color:var(--income)"
+                              style="background:var(--income);color:var(--card);border-color:var(--income)"
                               onclick="recordRoomRentPayment('${room.id}', '${month}', 'full')"
                             >
                               ✓ Thu đủ
@@ -11243,4 +11253,65 @@ const firebaseConfig = {
 
   new MutationObserver(render).observe(tbody, { childList: true });
   render();
+})();
+
+;
+// ===== POPUP TRÊN SAFARI iOS: khóa cuộn nền và né bàn phím =====
+(() => {
+  const mobile = matchMedia("(max-width: 760px)");
+  const backdrops = [...document.querySelectorAll(".modal-backdrop, .rr-room-modal-backdrop")];
+  const adminList = document.getElementById("adminAccountList");
+  const adminRow = () => adminList?.querySelector('[data-admin-action-row][style*="table-row"]');
+  const isOpen = () => backdrops.some((b) => b.classList.contains("show")) || Boolean(adminRow());
+  let savedY = null;
+
+  // Safari không thu nhỏ trang khi bàn phím mở, nên tự co popup theo phần còn nhìn thấy
+  const fit = () => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const keyboard = savedY !== null && mobile.matches && vv.scale <= 1.01 && window.innerHeight - vv.height > 100;
+    backdrops.forEach((b) => {
+      b.style.top = keyboard ? vv.offsetTop + "px" : "";
+      b.style.height = keyboard ? vv.height + "px" : "";
+      b.style.bottom = keyboard ? "auto" : "";
+      if (b.firstElementChild && b.id !== "appDialogBackdrop") {
+        b.firstElementChild.style.maxHeight = keyboard ? vv.height - 8 + "px" : "";
+      }
+    });
+    const panel = adminRow()?.querySelector(".admin-account-action-panel");
+    if (panel) {
+      panel.style.bottom = keyboard ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + "px" : "";
+      panel.style.maxHeight = keyboard ? vv.height - 8 + "px" : "";
+    }
+  };
+
+  const sync = () => {
+    const open = isOpen();
+    if (open && savedY === null) {
+      savedY = window.scrollY;
+      document.body.classList.add("popup-open");
+      Object.assign(document.body.style, { position: "fixed", top: -savedY + "px", left: "0", right: "0" });
+    } else if (!open && savedY !== null) {
+      const y = savedY;
+      savedY = null;
+      Object.assign(document.body.style, { position: "", top: "", left: "", right: "" });
+      window.scrollTo({ top: y, behavior: "instant" });
+      document.body.classList.remove("popup-open");
+    }
+    fit();
+    watcher.takeRecords();
+  };
+
+  const watcher = new MutationObserver(sync);
+  backdrops.forEach((b) => watcher.observe(b, { attributes: true, attributeFilter: ["class"] }));
+  if (adminList) {
+    watcher.observe(adminList, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
+  }
+  // fit() đổi style trong adminList: ngắt vòng lặp bằng cách bỏ các thay đổi do chính nó tạo ra
+  const refit = () => {
+    fit();
+    watcher.takeRecords();
+  };
+  window.visualViewport?.addEventListener("resize", refit);
+  window.visualViewport?.addEventListener("scroll", refit);
 })();

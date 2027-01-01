@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sổ thu chi cá nhân</title>
     <meta name="theme-color" content="#0a131b" />
-    <meta name="app-version" content="20270101-18" />
+    <meta name="app-version" content="20270101-19" />
     <script>
       // Có bản mới trên server thì tự tải lại, người dùng không cần xoá cache.
       (async () => {
@@ -21,7 +21,7 @@
         } catch {}
       })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20270101-18" />
+    <link rel="stylesheet" href="style.css?v=20270101-19" />
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -1208,71 +1208,6 @@
                 </div>
 
                 <div
-                  id="createAccountForm"
-                  style="display: none; margin-top: 18px"
-                >
-                  <div class="field">
-                    <label for="newAccountName">Tên tài khoản</label>
-                    <input
-                      id="newAccountName"
-                      type="text"
-                      placeholder="Ví dụ: Personal"
-                      autocomplete="off"
-                    />
-                  </div>
-
-                  <div class="field">
-                    <label for="newAccountPassword">Mật khẩu khóa ứng dụng</label>
-                    <input
-                      id="newAccountPassword"
-                      type="password"
-                      placeholder="Ít nhất 4 ký tự"
-                      autocomplete="new-password"
-                      minlength="4"
-                    />
-                  </div>
-
-                  <div class="field">
-                    <label for="confirmNewAccountPassword"
-                      >Xác nhận mật khẩu</label
-                    >
-                    <input
-                      id="confirmNewAccountPassword"
-                      type="password"
-                      placeholder="Nhập lại mật khẩu"
-                      autocomplete="new-password"
-                      minlength="4"
-                    />
-                  </div>
-
-                  <div style="display: flex; gap: 8px; margin-top: 14px">
-                    <button
-                      class="secondary-btn"
-                      type="button"
-                      onclick="hideCreateAccountForm()"
-                      style="flex: 1"
-                    >
-                      Hủy
-                    </button>
-
-                    <button
-                      class="primary-btn"
-                      type="button"
-                      onclick="createAccount()"
-                      style="flex: 1"
-                    >
-                      Tạo tài khoản
-                    </button>
-                  </div>
-
-                  <div
-                    id="adminCreateAccountError"
-                    class="app-lock-error"
-                    role="alert"
-                  ></div>
-                </div>
-
-                <div
                   id="adminAccountMessage"
                   class="settings-description"
                   role="status"
@@ -1765,6 +1700,74 @@
         <div id="accountScreenError" class="app-lock-error" role="alert"></div>
       </div>
     </div>
+    <!-- CREATE ACCOUNT MODAL -->
+    <div id="createAccountModal" class="modal-backdrop">
+      <div
+        id="createAccountForm"
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="createAccountTitle"
+        style="max-width: 420px"
+      >
+        <div class="modal-header">
+          <div id="createAccountTitle" class="modal-title">＋ Tạo tài khoản</div>
+          <button
+            class="close-btn"
+            type="button"
+            onclick="hideCreateAccountForm()"
+            aria-label="Đóng"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="modal-fields">
+          <div class="field">
+            <label for="newAccountName">Tên tài khoản</label>
+            <input
+              id="newAccountName"
+              type="text"
+              placeholder="Ví dụ: Personal"
+              autocomplete="off"
+            />
+          </div>
+          <div class="field">
+            <label for="newAccountPassword">Mật khẩu khóa ứng dụng</label>
+            <input
+              id="newAccountPassword"
+              type="password"
+              placeholder="Ít nhất 4 ký tự"
+              autocomplete="new-password"
+              minlength="4"
+            />
+          </div>
+          <div class="field">
+            <label for="confirmNewAccountPassword">Xác nhận mật khẩu</label>
+            <input
+              id="confirmNewAccountPassword"
+              type="password"
+              placeholder="Nhập lại mật khẩu"
+              autocomplete="new-password"
+              minlength="4"
+            />
+          </div>
+        </div>
+        <div
+          id="adminCreateAccountError"
+          class="app-lock-error"
+          role="alert"
+        ></div>
+        <div class="modal-footer">
+          <button class="secondary-btn" type="button" onclick="hideCreateAccountForm()">
+            Hủy
+          </button>
+          <button class="primary-btn" type="button" onclick="createAccount()">
+            Tạo tài khoản
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- ADD / EDIT TRANSACTION MODAL -->
     <div id="transactionModal" class="modal-backdrop">
       <div
@@ -2245,6 +2248,6 @@
         </div>
       </div>
     </div>
-    <script type="module" src="app.js?v=20270101-18"></script>
+    <script type="module" src="app.js?v=20270101-19"></script>
   </body>
 </html>
