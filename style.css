@@ -4629,3 +4629,12 @@
     font-size: 16px;
   }
 }
+
+/* Ô nhập tối thiểu 16px trên điện thoại, kể cả ô tạo bằng JavaScript */
+@media (max-width: 760px) {
+  input:not(#roomPaymentAmount),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
