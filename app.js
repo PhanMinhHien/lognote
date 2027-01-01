@@ -594,8 +594,7 @@
         arrayRemove,
         deleteField,
       } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
-
-      const firebaseConfig = {
+const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -11031,7 +11030,8 @@
           if (document.getElementById(id).classList.contains("show")) close();
         });
       });
-      document.addEventListener("input", (e) => {
+      // Viết hoa sau khi gõ xong: sửa value giữa chừng làm hỏng bàn phím trên iPhone
+      document.addEventListener("change", (e) => {
         if (e.target.tagName !== "INPUT") return;
 
         const input = e.target;
@@ -11052,8 +11052,9 @@
 
         const value = input.value;
 
-        if (value.length > 0) {
-          input.value = value.charAt(0).toUpperCase() + value.slice(1);
+        const next = value.charAt(0).toUpperCase() + value.slice(1);
+        if (next !== value) {
+          input.value = next;
         }
       });
 
@@ -11139,6 +11140,7 @@
         event.preventDefault();
         event.stopPropagation();
 
+        target?.blur?.(); // chốt ô đang gõ (viết hoa) trước khi lưu
         saveButton.click();
       });
       /* =====================================
@@ -11265,11 +11267,14 @@
   const isOpen = () => backdrops.some((b) => b.classList.contains("show")) || Boolean(adminRow());
   let savedY = null;
 
+  const typing = () =>
+    Boolean(document.activeElement?.matches("input:not([type=checkbox]):not([type=radio]), textarea"));
+
   // Safari không thu nhỏ trang khi bàn phím mở, nên tự co popup theo phần còn nhìn thấy
   const fit = () => {
     const vv = window.visualViewport;
     if (!vv) return;
-    const keyboard = savedY !== null && mobile.matches && vv.scale <= 1.01 && window.innerHeight - vv.height > 100;
+    const keyboard = savedY !== null && mobile.matches && typing() && vv.scale <= 1.01 && window.innerHeight - vv.height > 100;
     backdrops.forEach((b) => {
       b.style.top = keyboard ? vv.offsetTop + "px" : "";
       b.style.height = keyboard ? vv.height + "px" : "";
@@ -11314,4 +11319,19 @@
   };
   window.visualViewport?.addEventListener("resize", refit);
   window.visualViewport?.addEventListener("scroll", refit);
+
+  // Bàn phím đóng xong, Safari (nhất là iOS 26) có thể để trang lệch khiến bấm không trúng:
+  // cuộn nhẹ một nhịp để nó tính lại vị trí
+  document.addEventListener("focusout", () => {
+    setTimeout(() => {
+      if (typing()) return;
+      const y = window.scrollY;
+      // Khi popup đang khóa nền thì trang không cuộn được, nên nới cao thêm 1px trong chốc lát
+      document.documentElement.style.minHeight = "calc(100% + 1px)";
+      window.scrollTo({ top: y + 1, behavior: "instant" });
+      window.scrollTo({ top: y, behavior: "instant" });
+      document.documentElement.style.minHeight = "";
+      refit();
+    }, 300);
+  });
 })();
