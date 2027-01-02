@@ -997,11 +997,32 @@
         margin: 10px 0 20px;
       }
 
-      .lock-countdown {
-        font-size: 28px;
-        font-weight: 800;
-        margin: 12px 0;
-        letter-spacing: 1px;
+      .sidebar-lock {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+        padding: 4px 4px 4px 13px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+      }
+
+      .sidebar-lock-time {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .sidebar-lock-btn {
+        border: 0;
+        border-radius: 999px;
+        min-height: 36px;
+        padding: 0 14px;
+        background: var(--primary-soft);
+        color: var(--text);
+        font-weight: 600;
+        white-space: nowrap;
       }
 
       .settings-card .field {
@@ -3701,7 +3722,7 @@
         box-shadow: var(--shadow-pop);
       }
       .sidebar .account-menu {
-        bottom: 164px;
+        bottom: 218px;
       }
 
       /* Con số thẳng cột, dễ so sánh */
@@ -3713,13 +3734,26 @@
       table {
         font-variant-numeric: tabular-nums;
       }
-      /* Chỉ tô màu số tổng; dòng tiền mặt / ngân hàng để màu chữ thường */
-      .kpi-source-row .kpi-value,
-      .kpi-source-row .kpi-value.income,
-      .kpi-source-row .kpi-value.expense {
-        color: var(--text);
+      /* Số thu / chi trên Tổng quan dùng cùng màu với trang Giao dịch */
+      .kpi-source-row .kpi-value {
         font-weight: 600;
         font-size: 15px;
+      }
+      .kpi-total-value.balance-positive,
+      .bank-row strong.balance-positive,
+      .kpi-total-value.income,
+      .kpi-source-row .kpi-value.income,
+      [data-feature="kpiIncome"] .bank-row strong,
+      [data-feature="kpiRent"] .bank-row strong {
+        color: var(--income);
+      }
+      .kpi-total-value.balance-negative,
+      .bank-row strong.balance-negative,
+      .kpi-total-value.expense,
+      .kpi-source-row .kpi-value.expense,
+      [data-feature="kpiExpense"] .bank-row strong,
+      [data-feature="kpiMonth"] .bank-row strong {
+        color: var(--expense);
       }
       /* Máy tính: hàng cuối tự giãn, không để ô trống */
       @media (min-width: 761px) {

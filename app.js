@@ -599,7 +599,7 @@
         deleteField,
       } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
-      const firebaseConfig = {
+    const firebaseConfig = {
         apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
         authDomain: "lognote-6f697.firebaseapp.com",
         projectId: "lognote-6f697",
@@ -607,7 +607,8 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
-      
+
+
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -943,6 +944,11 @@
         if (isAppUnlocked) renderEverything();
       }
 
+      function balanceClass(value) {
+        if (!value) return "";
+        return value > 0 ? "balance-positive" : "balance-negative";
+      }
+
       // Số dư từng ngân hàng, cùng công thức với dòng "Ngân hàng" của thẻ tương ứng
       function renderBankBreakdown(valueId, totals) {
         const row = document
@@ -967,7 +973,7 @@
           ? rows
               .map(
                 ([name, amount]) =>
-                  `<div class="bank-row"><span>${escapeHtml(name)}</span><strong>${formatMoney(amount)}</strong></div>`,
+                  `<div class="bank-row"><span>${escapeHtml(name)}</span><strong class="${valueId === "balanceBankValue" ? balanceClass(amount) : ""}">${formatMoney(amount)}</strong></div>`,
               )
               .join("")
           : "";
@@ -5306,12 +5312,8 @@
       function updateLockCountdown() {
         const countdown = document.getElementById("lockCountdown");
 
-        const status = document.getElementById("lockStatusText");
-
         if (!isAppUnlocked || !lockExpiry) {
-          countdown.textContent = "Đang khóa";
-
-          status.textContent = "Mở khóa để bắt đầu phiên 8 tiếng.";
+          countdown.textContent = "--:--:--";
 
           return;
         }
@@ -5337,8 +5339,6 @@
           String(minutes).padStart(2, "0") +
           ":" +
           String(seconds).padStart(2, "0");
-
-        status.textContent = "Ứng dụng sẽ tự khóa khi bộ đếm về 00:00:00.";
       }
 
       function startLockCountdown() {
@@ -10749,9 +10749,8 @@
 
           element.classList.remove("balance-positive", "balance-negative");
 
-          element.classList.add(
-            value >= 0 ? "balance-positive" : "balance-negative",
-          );
+          // Bằng 0 thì giữ màu chữ thường
+          if (value) element.classList.add(balanceClass(value));
         });
 
         // ==============================
