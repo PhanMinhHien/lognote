@@ -599,14 +599,7 @@
         deleteField,
       } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
-    const firebaseConfig = {
-        apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
-        authDomain: "lognote-6f697.firebaseapp.com",
-        projectId: "lognote-6f697",
-        storageBucket: "lognote-6f697.firebasestorage.app",
-        messagingSenderId: "919811506375",
-        appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
-      };
+    
 
       let db = null;
       let transactions = [];
@@ -938,6 +931,7 @@
           "transferFrom",
           "transferTo",
           "roomPaymentSource",
+          "loanSource",
         ].forEach((id) => fillSourceSelect(id));
         renderBankSettings();
         if (isAppUnlocked) renderEverything();
@@ -2403,6 +2397,7 @@
             const detail = [
               formatDate(data.date),
               getTrashTypeLabel(data.type),
+              data.borrower,
               data.category,
               source,
               data.note,
@@ -3108,6 +3103,9 @@
         if (col === "type") return String(data.type || "income");
         if (col === "amount") return Number(data.amount || 0);
         if (col === "note") return String(data.note || "");
+        if (col === "source" && ["loan", "none"].includes(data.fromSource))
+          return null;
+        if (col === "to" && data.toSource === "loan") return null;
         if (col === "source")
           return transfer
             ? sourceValue(data.fromSource, data.fromBankId)
@@ -4071,6 +4069,7 @@
           "Menu Quản lý tiền phòng",
           "Menu bên trái → Quản lý tiền phòng",
         ],
+        ["loans", "Menu Cho mượn", "Menu bên trái → Cho mượn, và dòng tổng ở Tổng quan"],
         ["notifications", "Menu Thông báo", "Menu bên trái → Thông báo", true],
         [
           "rentOption",
@@ -5367,7 +5366,9 @@
 
       function clearSensitiveUI() {
         window.resetTrashTool();
+        window.closeLoanModal();
         transactions = [];
+        renderLoans();
         accountCategories = [];
         accountBanks = [];
         document
@@ -5590,7 +5591,11 @@
               : isExpense
                 ? "expense"
                 : "income";
-            const typeText = isTransfer
+            const typeText = notification.loanKind
+              ? notification.loanKind === "lend"
+                ? "khoản cho mượn"
+                : "khoản thu nợ"
+              : isTransfer
               ? "chuyển tiền"
               : isExpense
                 ? "giao dịch Chi"
@@ -5630,6 +5635,8 @@
                     : "Thu",
               "Số tiền": formatMoney(Number(item.amount || 0)),
               "Danh mục": item.category || "",
+              "Người mượn": item.borrower || "",
+              "Hẹn trả": item.dueDate ? formatDate(item.dueDate) : "",
               ...(item.type === "transfer"
                 ? {
                     "Chuyển từ": item.sourceLabel?.split(" → ")[0] || "",
@@ -5648,6 +5655,8 @@
               type: notification.transactionType,
             });
             const detail = [
+              "Người mượn",
+              "Hẹn trả",
               "Ngày giao dịch",
               "Danh mục",
               "Nguồn tiền",
@@ -6972,6 +6981,13 @@
             category: transaction.category || "",
             source: transaction.source || "",
             sourceLabel: sourceLabel(transaction),
+            borrower: transaction.borrower || "",
+            dueDate: transaction.dueDate || "",
+            loanKind: !transaction.loanId
+              ? ""
+              : transaction.toSource === "loan"
+                ? "lend"
+                : "repay",
             note: transaction.note || "",
             date: transaction.date || "",
 
@@ -6983,6 +6999,8 @@
                   category: previousTransaction.category || "",
                   source: previousTransaction.source || "",
                   sourceLabel: sourceLabel(previousTransaction),
+                  borrower: previousTransaction.borrower || "",
+                  dueDate: previousTransaction.dueDate || "",
                   note: previousTransaction.note || "",
                   date: previousTransaction.date || "",
                 }
@@ -7440,6 +7458,20 @@
           return;
         }
 
+        if (
+          transaction.toSource === "loan" &&
+          transactions.some(
+            (item) => item.loanId === transaction.loanId && item.id !== id,
+          )
+        ) {
+          await window.showAppDialog({
+            title: "Khoản này đã có thu nợ",
+            message: "Vào mục Cho mượn và xóa cả khoản, để lịch sử không bị lệch.",
+            type: "warning",
+          });
+          return;
+        }
+
         const confirmed = await window.showAppDialog({
           title: "Xóa giao dịch?",
           message:
@@ -7511,6 +7543,22 @@
         const transaction = transactions.find((item) => item.id === id);
 
         if (!transaction) return;
+
+        if (transaction.loanId) {
+          const features =
+            accounts.find((account) => account.id === currentAccountId)?.features || {};
+          if (features.loans === false) {
+            void window.showAppDialog({
+              title: "Mục Cho mượn đang tắt",
+              message: "Nhờ Admin bật lại để sửa khoản này.",
+              type: "warning",
+            });
+            return;
+          }
+          window.switchPage("loans");
+          window.openLoanDetail(transaction.loanId);
+          return;
+        }
 
         // Transfer có modal riêng
         if (transaction.type === "transfer") {
@@ -10560,6 +10608,303 @@
       };
 
       /* =====================================
+         CHO MƯỢN
+         Mỗi lần mượn / trả là một giao dịch chuyển tiền có loanId, nên số dư
+         tự đúng mà không tính vào Thu, Chi.
+      ===================================== */
+
+      let loanModal = null; // { mode: "new" | "edit" | "repay" | "detail", loanId }
+
+      function loanRoute(item) {
+        const to = item.toSource === "loan" ? `🤝 ${item.borrower}` : getSourceLabel(item.toSource, item.toBankId);
+        const from = item.fromSource === "loan" ? `🤝 ${item.borrower}` : getSourceLabel(item.fromSource, item.fromBankId);
+        return `${from} → ${to}`;
+      }
+
+      function getLoans() {
+        const loans = new Map();
+        transactions.forEach((item) => {
+          if (!item.loanId) return;
+          const loan = loans.get(item.loanId) || { id: item.loanId, lent: 0, paid: 0, items: [] };
+          loan.items.push(item);
+          if (item.toSource === "loan") {
+            loan.lend = item;
+            loan.lent += Number(item.amount || 0);
+          } else loan.paid += Number(item.amount || 0);
+          loans.set(item.loanId, loan);
+        });
+        return [...loans.values()].map((loan) => {
+          const info = loan.lend || loan.items[0];
+          const left = Math.max(loan.lent - loan.paid, 0);
+          return {
+            ...loan,
+            left,
+            borrower: info.borrower || "—",
+            date: info.date || "",
+            dueDate: info.dueDate || "",
+            note: info.note || "",
+            overdue: left > 0 && Boolean(info.dueDate) && info.dueDate < getToday(),
+          };
+        });
+      }
+
+      function loanCardHtml(loan) {
+        const due = loan.dueDate ? ` · hẹn ${formatDate(loan.dueDate)}` : "";
+        return `
+          <button type="button" class="card loan-item" onclick="openLoanDetail('${escapeHtml(loan.id)}')">
+            <span class="loan-info">
+              <strong>${escapeHtml(loan.borrower)}</strong>
+              <small>${formatDate(loan.date)}${due}</small>
+              ${loan.overdue ? '<em class="loan-late">Quá hạn</em>' : ""}
+            </span>
+            <span class="loan-money">
+              <strong>${formatMoney(loan.left || loan.lent)}</strong>
+              <small>${loan.left ? `trên ${formatMoney(loan.lent)}` : "Đã trả đủ"}</small>
+            </span>
+          </button>`;
+      }
+
+      function renderLoans() {
+        const list = document.getElementById("loanList");
+        if (!list) return;
+        const loans = getLoans();
+        const open = loans
+          .filter((loan) => loan.left > 0)
+          .sort((a, b) => Number(b.overdue) - Number(a.overdue) || b.date.localeCompare(a.date));
+        const done = loans.filter((loan) => loan.left === 0);
+        const total = open.reduce((sum, loan) => sum + loan.left, 0);
+        const late = open.filter((loan) => loan.overdue).length;
+
+        document.getElementById("loanTotal").textContent = formatMoney(total);
+        list.innerHTML = open.length
+          ? open.map(loanCardHtml).join("")
+          : '<div class="empty-state">Chưa có ai đang mượn tiền.</div>';
+        document.getElementById("loanDoneBox").hidden = !done.length;
+        document.getElementById("loanDoneList").innerHTML = done.map(loanCardHtml).join("");
+
+        const summary = document.getElementById("loanSummary");
+        summary.hidden = !total;
+        summary.innerHTML = `<span>🤝 Đang cho mượn${late ? ` <em class="loan-late">${late} quá hạn</em>` : ""}</span><strong>${formatMoney(total)}</strong>`;
+
+        // Đang xem chi tiết mà dữ liệu đổi thì vẽ lại
+        if (loanModal?.mode === "detail") renderLoanDetail();
+      }
+
+      const loanEl = (id) => document.getElementById(id);
+
+      function showLoanModal(title, mode, loanId = null) {
+        loanModal = { mode, loanId };
+        loanEl("loanModalTitle").textContent = title;
+        const detail = mode === "detail";
+        loanEl("loanForm").hidden = detail;
+        loanEl("loanDetail").hidden = !detail;
+        loanEl("loanSaveBtn").hidden = detail;
+        loanEl("loanModal").querySelectorAll("[data-loan-only]").forEach((field) => {
+          field.hidden = !field.dataset.loanOnly.split(" ").includes(mode);
+        });
+        loanEl("loanModal").classList.add("show");
+      }
+
+      window.closeLoanModal = function () {
+        loanModal = null;
+        document.getElementById("loanModal")?.classList.remove("show");
+      };
+
+      function fillLoanForm({ name = "", amount = "", date = getToday(), due = "", note = "", source = "cash" }) {
+        loanEl("loanName").value = name;
+        loanEl("loanAmount").value = amount ? formatMoneyInput(amount) : "";
+        loanEl("loanDate").value = date;
+        loanEl("loanDue").value = due;
+        loanEl("loanNote").value = note;
+        loanEl("loanOld").checked = source === "none";
+        fillSourceSelect("loanSource", source === "none" ? "cash" : source);
+        loanEl("loanSource").disabled = source === "none";
+      }
+
+      window.openLoanForm = function (loanId = null) {
+        const loan = loanId && getLoans().find((item) => item.id === loanId);
+        if (loan) {
+          fillLoanForm({
+            name: loan.borrower,
+            amount: loan.lent,
+            date: loan.date,
+            due: loan.dueDate,
+            note: loan.note,
+            source: loan.lend.fromSource === "none" ? "none" : sourceValue(loan.lend.fromSource, loan.lend.fromBankId),
+          });
+          showLoanModal("✏️ Sửa khoản cho mượn", "edit", loanId);
+        } else {
+          fillLoanForm({});
+          showLoanModal("🤝 Cho mượn", "new");
+        }
+      };
+
+      window.openLoanRepay = function (loanId) {
+        const loan = getLoans().find((item) => item.id === loanId);
+        if (!loan) return;
+        fillLoanForm({ name: loan.borrower, amount: loan.left });
+        showLoanModal(`💰 ${loan.borrower} trả tiền`, "repay", loanId);
+      };
+
+      window.openLoanDetail = function (loanId) {
+        showLoanModal("🤝 Chi tiết", "detail", loanId);
+        renderLoanDetail();
+      };
+
+      function renderLoanDetail() {
+        const loan = getLoans().find((item) => item.id === loanModal.loanId);
+        if (!loan) return window.closeLoanModal();
+        const id = escapeHtml(loan.id);
+        const history = [...loan.items]
+          .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+          .map((item) => {
+            const lend = item.toSource === "loan";
+            const via = lend
+              ? getSourceLabel(item.fromSource, item.fromBankId)
+              : getSourceLabel(item.toSource, item.toBankId);
+            return `<div class="loan-row">
+              <span>${formatDate(item.date)} · ${lend ? "Cho mượn" : "Đã trả"}<small>${escapeHtml(via)}</small></span>
+              <strong>${formatMoney(item.amount)}</strong>
+              ${lend ? "" : `<button type="button" class="action-btn delete" onclick="deleteTransaction('${escapeHtml(item.id)}')">Xóa</button>`}
+            </div>`;
+          })
+          .join("");
+
+        loanEl("loanDetail").innerHTML = `
+          <div class="loan-head"><strong>${escapeHtml(loan.borrower)}</strong> còn nợ <strong>${formatMoney(loan.left)}</strong></div>
+          ${loan.dueDate ? `<div>Hẹn trả: ${formatDate(loan.dueDate)} ${loan.overdue ? '<em class="loan-late">Quá hạn</em>' : ""}</div>` : ""}
+          ${loan.note ? `<div>Ghi chú: ${escapeHtml(loan.note)}</div>` : ""}
+          <div class="loan-history">${history}</div>
+          <div class="loan-actions">
+            ${loan.left ? `<button type="button" class="primary-btn" onclick="openLoanRepay('${id}')">Thu nợ</button>` : ""}
+            ${loan.lend ? `<button type="button" class="secondary-btn" onclick="openLoanForm('${id}')">Sửa</button>` : ""}
+            <button type="button" class="secondary-btn" onclick="deleteLoan('${id}')">Xóa khoản</button>
+          </div>`;
+      }
+
+      window.saveLoan = async function () {
+        if (!db || !currentAccountId || !isAppUnlocked || !loanModal) return;
+        const { mode, loanId } = loanModal;
+        const loan = loanId && getLoans().find((item) => item.id === loanId);
+        const warn = (message) =>
+          window.showAppDialog({ title: "Kiểm tra lại", message, type: "warning" });
+
+        const name = loanEl("loanName").value.trim();
+        const amount = parseMoneyInput(loanEl("loanAmount").value.trim());
+        const date = loanEl("loanDate").value;
+        const old = mode !== "repay" && loanEl("loanOld").checked;
+
+        if (mode !== "repay" && !name) return warn("Vui lòng nhập tên người mượn.");
+        if (!Number.isSafeInteger(amount) || amount <= 0)
+          return warn("Vui lòng nhập số tiền lớn hơn 0.");
+        if (!date) return warn("Vui lòng chọn ngày.");
+        if (!old && needsBankPick("loanSource")) return askBankPick();
+        if (mode === "repay" && (!loan || amount > loan.left))
+          return warn("Số tiền trả không được lớn hơn số còn nợ.");
+        if (mode === "edit" && (!loan?.lend || amount < loan.paid))
+          return warn("Số cho mượn không được nhỏ hơn số đã trả.");
+
+        const picked = parseSourceValue(loanEl("loanSource").value);
+        const button = loanEl("loanSaveBtn");
+        button.disabled = true;
+
+        try {
+          let data;
+          if (mode === "repay") {
+            data = {
+              type: "transfer", amount, date,
+              fromSource: "loan", fromBankId: "",
+              toSource: picked.source, toBankId: picked.bankId,
+              loanId, borrower: loan.borrower, dueDate: loan.dueDate, note: "",
+            };
+          } else {
+            data = {
+              type: "transfer", amount, date,
+              fromSource: old ? "none" : picked.source,
+              fromBankId: old ? "" : picked.bankId,
+              toSource: "loan", toBankId: "",
+              loanId: loanId || `loan_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+              borrower: name,
+              dueDate: loanEl("loanDue").value,
+              note: loanEl("loanNote").value.trim(),
+            };
+          }
+
+          if (mode === "edit") {
+            const previous = loan.lend;
+            await updateDoc(getAccountTransactionRef(previous.id), data);
+            // Đổi tên / hẹn trả thì các lần trả cũng đổi theo
+            await Promise.all(
+              loan.items
+                .filter((item) => item.id !== previous.id)
+                .map((item) =>
+                  updateDoc(getAccountTransactionRef(item.id), {
+                    borrower: data.borrower,
+                    dueDate: data.dueDate,
+                  }),
+                ),
+            );
+            await createAdminTransactionNotification("transaction_edited", previous.id, data, previous);
+          } else {
+            const ref = await addDoc(getAccountTransactionsRef(), {
+              ...data,
+              createdAt: serverTimestamp(),
+            });
+            await createAdminTransactionNotification("transaction_added", ref.id, data);
+          }
+          window.closeLoanModal();
+        } catch (error) {
+          console.error("Save loan error:", error);
+          await window.showAppDialog({ title: "Không thể lưu", message: error.message || "", type: "error" });
+        } finally {
+          button.disabled = false;
+        }
+      };
+
+      window.deleteLoan = async function (loanId) {
+        const loan = getLoans().find((item) => item.id === loanId);
+        const accountId = currentAccountId;
+        if (!loan || !db || !isAppUnlocked) return;
+
+        const confirmed = await window.showAppDialog({
+          title: "Xóa khoản cho mượn?",
+          message: `${loan.borrower} · ${formatMoney(loan.lent)}\n\nCả lịch sử trả tiền cũng vào thùng rác, Admin có thể khôi phục.`,
+          type: "danger",
+          confirm: true,
+          confirmText: "Xóa khoản",
+          cancelText: "Hủy",
+        });
+        if (!confirmed || currentAccountId !== accountId || !isAppUnlocked) return;
+
+        try {
+          const batch = writeBatch(db);
+          loan.items.forEach(({ id, ...data }) => {
+            batch.set(doc(db, "accounts", accountId, "trash", id), {
+              data,
+              deletedAt: serverTimestamp(),
+              deletedByName: actorName(),
+            });
+            batch.delete(doc(db, "accounts", accountId, "transactions", id));
+          });
+          await batch.commit();
+          window.closeLoanModal();
+          for (const item of loan.items)
+            await createAdminTransactionNotification("transaction_deleted", item.id, item);
+        } catch (error) {
+          console.error("Delete loan error:", error);
+          await window.showAppDialog({ title: "Không thể xóa", message: error.message || "", type: "error" });
+        }
+      };
+
+      document.getElementById("loanOld")?.addEventListener("change", (event) => {
+        document.getElementById("loanSource").disabled = event.target.checked;
+      });
+      document.getElementById("loanAmount")?.addEventListener("input", (event) => {
+        const digits = event.target.value.replace(/\D/g, "");
+        event.target.value = digits ? formatMoneyInput(Number(digits)) : "";
+      });
+
+      /* =====================================
          RENDER EVERYTHING
       ===================================== */
 
@@ -10567,6 +10912,7 @@
         renderDashboard();
         renderTransactions();
         renderCategoryList();
+        renderLoans();
       }
 
       /* =====================================
@@ -11330,7 +11676,7 @@
         // ↔ CHUYỂN TIỀN
         // ==============================
         if (isTransfer) {
-          title = item.note || "Chuyển tiền";
+          title = item.note || (item.loanId ? `🤝 ${item.borrower}` : "Chuyển tiền");
 
           meta =
             `${formatDate(item.date)} · ` +
@@ -11446,7 +11792,8 @@
                 item.type === "income" && item.incomeKind === "rent"
                   ? "tiền trọ thu tiền trọ rent"
                   : "",
-                item.type === "transfer" ? "chuyển tiền transfer" : "",
+                item.type === "transfer" && !item.loanId ? "chuyển tiền transfer" : "",
+                item.loanId ? `cho mượn thu nợ ${item.borrower}` : "",
                 getSourceLabel(item.source, item.bankId),
                 getSourceLabel(item.fromSource, item.fromBankId),
                 getSourceLabel(item.toSource, item.toBankId),
@@ -11517,16 +11864,16 @@
                <span
   class="type-badge ${isTransfer ? "" : isIncome ? "income" : "expense"}"
 >
-  ${isTransfer ? "↔ Chuyển tiền" : isIncome ? "🟢 Thu" : "🔴 Chi"}
+  ${item.loanId ? (item.toSource === "loan" ? "🤝 Cho mượn" : "🤝 Thu nợ") : isTransfer ? "↔ Chuyển tiền" : isIncome ? "🟢 Thu" : "🔴 Chi"}
 </span>
               </td>
            <td>
-  ${item.type === "transfer" ? `<span class="category-badge">↔ Nội bộ</span>` : item.type === "income" && item.incomeKind === "rent" ? `<span class="category-badge">🏠 Tiền trọ</span>` : item.category ? `<span class="category-badge">${escapeHtml(item.category)}</span>` : "—"}
+  ${item.type === "transfer" ? `<span class="category-badge">${item.loanId ? "🤝 " + escapeHtml(item.borrower) : "↔ Nội bộ"}</span>` : item.type === "income" && item.incomeKind === "rent" ? `<span class="category-badge">🏠 Tiền trọ</span>` : item.category ? `<span class="category-badge">${escapeHtml(item.category)}</span>` : "—"}
 </td>
 
 <td>
   <span class="category-badge">
-    ${escapeHtml(item.type === "transfer" ? `${getSourceLabel(item.fromSource, item.fromBankId)} → ${getSourceLabel(item.toSource, item.toBankId)}` : getSourceLabel(item.source, item.bankId))}
+    ${escapeHtml(item.type === "transfer" ? loanRoute(item) : getSourceLabel(item.source, item.bankId))}
   </span>
 </td>
 
@@ -12060,6 +12407,8 @@
       }
 
       function getSourceLabel(source, bankId) {
+        if (source === "loan") return "🤝 Cho mượn";
+        if (source === "none") return "Không trừ số dư";
         return source === "bank"
           ? "🏦 " + (bankName(bankId) || "Ngân hàng")
           : "💵 Tiền mặt";
@@ -12307,10 +12656,13 @@
       totalNode.textContent = total ? money(total) : "";
 
       const fallback = { income: "Thu tiền", expense: "Chi tiền", transfer: "Chuyển tiền" }[kind];
-      const title = clean(note) || (kind !== "transfer" && clean(category)) || fallback;
+      let title = clean(note) || (kind !== "transfer" && clean(category)) || fallback;
       const sub = el("div", "tx-sub");
       sub.append(...source.querySelector(".category-badge").cloneNode(true).childNodes);
       if (clean(note) && kind !== "transfer" && clean(category)) sub.append(" · " + clean(category));
+      // Khoản cho mượn không gọi là "Chuyển tiền"
+      if (!clean(note) && sub.textContent.includes("🤝"))
+        title = sub.textContent.trim().startsWith("🤝") ? "Thu nợ" : "Cho mượn";
 
       const item = el("div", "tx-item " + kind);
       const main = el("button", "tx-main");

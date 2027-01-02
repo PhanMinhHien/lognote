@@ -4886,3 +4886,83 @@
   height: 44px;
   min-height: 44px;
 }
+
+/* Cho mượn */
+.loan-item,
+.loan-summary {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 14px;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+}
+.loan-item[hidden],
+.loan-summary[hidden],
+#loanModal [hidden] {
+  display: none;
+}
+.loan-info,
+.loan-money,
+.loan-row span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.loan-money {
+  align-items: flex-end;
+  white-space: nowrap;
+}
+.loan-item small,
+.loan-row small {
+  color: var(--muted);
+}
+.loan-late {
+  align-self: flex-start;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--expense);
+}
+#loansPage .loan-total {
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.loan-done summary {
+  padding: 10px 0;
+  color: var(--muted);
+}
+.loan-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.loan-row span {
+  flex: 1;
+}
+.loan-head {
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+.loan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.loan-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.loan-check input {
+  width: auto;
+}
