@@ -2309,6 +2309,7 @@
 
       function getTrashFiltered() {
         if (isRoomView()) return getRoomFiltered();
+        if (trashToolLoaded?.view === "roomTrash") return trashToolItems;
         const from = trashEl("trashFrom").value;
         const to = trashEl("trashTo").value;
         const type = trashEl("trashType").value;
@@ -2356,15 +2357,17 @@
         const list = trashEl("trashList");
         if (!list) return;
 
-        const inTrash = trashToolLoaded?.view === "trash";
+        const inTrash = isTrashView(trashToolLoaded?.view);
         const rooms = trashEl("trashView").value === "rooms";
+        const roomTrash = trashEl("trashView").value === "roomTrash";
         document
           .querySelectorAll(".tx-filter")
-          .forEach((el) => (el.style.display = rooms ? "none" : ""));
+          .forEach((el) => (el.style.display = rooms || roomTrash ? "none" : ""));
         document
           .querySelectorAll(".room-filter")
           .forEach((el) => (el.style.display = rooms ? "" : "none"));
-        const isTable = Boolean(trashToolLoaded) && trashToolLoaded.view !== "trash";
+        trashEl("trashSource").closest(".field").style.display = roomTrash ? "none" : "";
+        const isTable = Boolean(trashToolLoaded) && !inTrash;
         trashEl("bulkTool").style.display = isTable ? "" : "none";
         if (isTable) {
           list.innerHTML = "";
@@ -2378,6 +2381,19 @@
         list.innerHTML = items
           .map((item) => {
             const data = item.data;
+            if (item.kind) {
+              const label =
+                item.kind === "room"
+                  ? `Phòng ${data.name || ""}`
+                  : `Hóa đơn ${data.roomName || ""} · ${data.month || ""}`;
+              const when = item.deletedAt?.toDate?.().toLocaleString("vi-VN") || "";
+              return `
+        <label class="trash-row">
+          <input type="checkbox" data-trash-id="${escapeHtml(item.id)}" ${trashToolSelected.has(item.id) ? "checked" : ""} />
+          <span class="trash-info">${escapeHtml(label)}<div class="trash-meta">Xóa bởi ${escapeHtml(item.deletedByName || "Admin")} ${escapeHtml(when)}</div></span>
+          <strong>${item.kind === "roomBill" ? formatMoney(data.total) : ""}</strong>
+        </label>`;
+            }
             const source =
               data.type === "transfer"
                 ? getSourceLabel(data.fromSource, data.fromBankId) +
@@ -2409,7 +2425,7 @@
           .join("");
 
         if (trashToolLoaded && !items.length)
-          list.innerHTML = `<div class="empty-state">Không có giao dịch phù hợp.</div>`;
+          list.innerHTML = `<div class="empty-state">${roomTrash ? "Thùng rác tiền phòng đang trống." : "Không có giao dịch phù hợp."}</div>`;
 
         list.querySelectorAll("[data-trash-id]").forEach((box) => {
           box.addEventListener("change", () => {
@@ -2423,12 +2439,10 @@
       }
 
       function updateTrashActions() {
-        const inTrash = trashToolLoaded?.view === "trash";
+        const inTrash = isTrashView(trashToolLoaded?.view);
         const count = trashToolSelected.size;
 
-        // Hóa đơn phòng không có thùng rác: xóa ở trang Quản lý tiền phòng
-        trashEl("trashActions").style.display =
-          trashToolLoaded && !isRoomView() ? "" : "none";
+        trashEl("trashActions").style.display = trashToolLoaded ? "" : "none";
         trashEl("trashCount").textContent = "Đã chọn " + count;
         trashEl("trashDeleteBtn").textContent = inTrash
           ? "Xóa vĩnh viễn"
@@ -2455,23 +2469,176 @@
         renderTrashTool();
       };
 
+      // Tên người đang thao tác: Admin đang xem tài khoản khác thì vẫn ghi tên Admin
+      function actorName() {
+        if (!isAdminViewing()) return currentAccountName;
+        return accounts.find((item) => item.id === adminSessionId)?.name || "Admin";
+      }
+
+      const isTrashView = (view) => view === "trash" || view === "roomTrash";
+      const ROOM_KINDS = { room: "rooms", roomBill: "roomBills" };
+
+      // Phòng và hóa đơn vào chung "trash", phân biệt bằng kind
+      async function moveRoomDocsToTrash(accountId, kind, docs) {
+        const deletedByName = actorName();
+        for (let i = 0; i < docs.length; i += 200) {
+          const batch = writeBatch(db);
+          docs.slice(i, i + 200).forEach(({ id, data }) => {
+            batch.set(
+              doc(db, "accounts", accountId, "trash", `${kind}_${id}_${Date.now()}`),
+              { kind, originalId: id, data, deletedAt: serverTimestamp(), deletedByName },
+            );
+            batch.delete(doc(db, "accounts", accountId, ROOM_KINDS[kind], id));
+          });
+          await batch.commit();
+        }
+        if (docs.length) await notifyRoomDeletion(kind, docs);
+      }
+
+      // Chỉ báo khi người dùng tự xóa, Admin thao tác thì không
+      async function notifyRoomDeletion(kind, docs) {
+        if (currentAccountRole === "admin" || isAdminViewing()) return;
+        const sum = (key) =>
+          docs.reduce((total, { data }) => total + Number(data[key] || 0), 0);
+        try {
+          await addDoc(collection(db, "notifications"), {
+            type: kind === "room" ? "room_deleted" : "bill_deleted",
+            accountId: currentAccountId,
+            accountName: currentAccountName || "Tài khoản",
+            roomName: docs[0].data.roomName || docs[0].data.name || "",
+            months: docs.map(({ data }) => data.month).filter(Boolean).sort(),
+            count: docs.length,
+            amount: sum("total"),
+            paidAmount: sum("paidAmount"),
+            read: false,
+            createdAt: serverTimestamp(),
+          });
+        } catch (error) {
+          // Đã xóa xong, lỗi thông báo không được làm hỏng thao tác
+          console.error("Create admin notification error:", error);
+        }
+      }
+
+      // Không ghi đè dữ liệu đã tạo lại sau khi xóa. Trả về số mục khôi phục được.
+      async function restoreRoomTrash(accountId, items) {
+        const trash = await fetchTrashItems(accountId, "roomTrash");
+        const ref = (name, id) => doc(db, "accounts", accountId, name, id);
+        let restored = 0;
+
+        for (const item of items) {
+          const liveRef = ref(ROOM_KINDS[item.kind], item.originalId);
+          if ((await getDoc(liveRef)).exists()) continue;
+
+          const batch = writeBatch(db);
+          // Hóa đơn của phòng đã xóa thì khôi phục luôn phòng
+          if (item.kind === "roomBill" && item.data.roomId) {
+            const roomRef = ref("rooms", item.data.roomId);
+            const room = trash.find(
+              (entry) => entry.kind === "room" && entry.originalId === item.data.roomId,
+            );
+            if (room && !(await getDoc(roomRef)).exists()) {
+              batch.set(roomRef, room.data);
+              batch.delete(ref("trash", room.id));
+            }
+          }
+          batch.set(liveRef, item.data);
+          batch.delete(ref("trash", item.id));
+          await batch.commit();
+          restored++;
+        }
+        return restored;
+      }
+
+      async function runRoomTrashAction(action) {
+        const { accountId, accountName, view } = trashToolLoaded;
+        const chosen = trashToolItems.filter((item) => trashToolSelected.has(item.id));
+        const title =
+          action === "restore"
+            ? "Khôi phục?"
+            : action === "purge"
+              ? "Xóa vĩnh viễn?"
+              : "Chuyển vào thùng rác?";
+
+        const confirmed = await window.showAppDialog({
+          title,
+          message:
+            "Tài khoản: " +
+            accountName +
+            "\nSố mục: " +
+            chosen.length +
+            (action === "purge" ? "\n\nThao tác này không thể hoàn tác." : ""),
+          type: action === "restore" ? "warning" : "danger",
+          confirm: true,
+          confirmText: "Xác nhận",
+          cancelText: "Hủy",
+        });
+        if (!confirmed || !canUseBackup()) return;
+
+        trashToolBusy = true;
+        updateTrashActions();
+        setTrashMessage("Đang xử lý...");
+
+        let message = "";
+        try {
+          const ids = new Set(chosen.map((item) => item.id));
+          const latest = (await fetchTrashItems(accountId, view)).filter((item) =>
+            ids.has(item.id),
+          );
+
+          if (action === "trash") {
+            await moveRoomDocsToTrash(accountId, "roomBill", latest);
+            bulkUndo = null;
+            message = `Đã chuyển ${latest.length} hóa đơn vào thùng rác.`;
+          } else if (action === "restore") {
+            // Khôi phục phòng trước, hóa đơn sau
+            latest.sort((a, b) => (a.kind === "room" ? 0 : 1) - (b.kind === "room" ? 0 : 1));
+            const restored = await restoreRoomTrash(accountId, latest);
+            message = `Đã khôi phục ${restored} mục.`;
+            if (restored < latest.length)
+              message += ` Bỏ qua ${latest.length - restored} mục vì đã có dữ liệu trùng.`;
+          } else {
+            for (let i = 0; i < latest.length; i += 400) {
+              const batch = writeBatch(db);
+              latest.slice(i, i + 400).forEach((item) =>
+                batch.delete(doc(db, "accounts", accountId, "trash", item.id)),
+              );
+              await batch.commit();
+            }
+            message = `Đã xóa vĩnh viễn ${latest.length} mục.`;
+          }
+
+          if (accountId === currentAccountId) await loadRoomRentData();
+        } catch (error) {
+          console.error("Room trash action error:", error);
+          message = "Có lỗi khi xử lý. " + (error.message || "");
+        } finally {
+          trashToolBusy = false;
+        }
+
+        await window.loadTrashTool(message);
+      }
+
       async function fetchTrashItems(accountId, view) {
-        const names = { trash: "trash", rooms: "roomBills" };
+        const names = { trash: "trash", roomTrash: "trash", rooms: "roomBills" };
         const snapshot = await getDocsFromServer(
           collection(db, "accounts", accountId, names[view] || "transactions"),
         );
 
-        return snapshot.docs.map((item) => {
+        const items = snapshot.docs.map((item) => {
           const raw = item.data();
-          return view === "trash"
+          return isTrashView(view)
             ? {
                 id: item.id,
+                kind: raw.kind,
+                originalId: raw.originalId,
                 data: raw.data || {},
                 deletedAt: raw.deletedAt,
                 deletedByName: raw.deletedByName,
               }
             : { id: item.id, data: raw };
         });
+        if (!isTrashView(view)) return items;
+        return items.filter((item) => Boolean(item.kind) === (view === "roomTrash"));
       }
 
       window.loadTrashTool = async function (message = "") {
@@ -2560,7 +2727,7 @@
         const action =
           button === "restore"
             ? "restore"
-            : view === "trash"
+            : isTrashView(view)
               ? "purge"
               : "trash";
         const chosen = trashToolItems.filter((item) =>
@@ -2576,6 +2743,11 @@
             setTrashMessage("Mật khẩu khóa ứng dụng của Admin không đúng.");
             return;
           }
+        }
+
+        if (view === "rooms" || view === "roomTrash") {
+          await runRoomTrashAction(action);
+          return;
         }
 
         const total = (type) =>
@@ -2645,7 +2817,7 @@
                 batch.set(trashRef, {
                   data: item.data,
                   deletedAt: serverTimestamp(),
-                  deletedByName: currentAccountName,
+                  deletedByName: actorName(),
                 });
                 batch.delete(liveRef);
               } else if (action === "restore") {
@@ -3177,7 +3349,7 @@
 
       function updateBulkBar() {
         const visible = new Set(
-          trashToolLoaded && trashToolLoaded.view !== "trash"
+          trashToolLoaded && !isTrashView(trashToolLoaded.view)
             ? getTrashFiltered().map((item) => item.id)
             : [],
         );
@@ -5426,6 +5598,9 @@
 
             const eventType = notification.type;
 
+            if (eventType === "bill_deleted" || eventType === "room_deleted")
+              return renderRoomNotification(notification);
+
             let actionText = "";
             let actionIcon = "";
 
@@ -5446,17 +5621,43 @@
               notification.accountName || "Tài khoản",
             );
 
-            const sourceText = notification.source
-              ? getSourceLabel(notification.source)
-              : "";
+            const describe = (item) => ({
+              Loại:
+                item.type === "transfer"
+                  ? "Chuyển tiền"
+                  : item.type === "expense"
+                    ? "Chi"
+                    : "Thu",
+              "Số tiền": formatMoney(Number(item.amount || 0)),
+              "Danh mục": item.category || "",
+              ...(item.type === "transfer"
+                ? {
+                    "Chuyển từ": item.sourceLabel?.split(" → ")[0] || "",
+                    "Chuyển đến": item.sourceLabel?.split(" → ")[1] || "",
+                  }
+                : {
+                    "Nguồn tiền":
+                      item.sourceLabel ||
+                      (item.source ? getSourceLabel(item.source) : ""),
+                  }),
+              "Ngày giao dịch": item.date ? formatDate(item.date) : "",
+              "Ghi chú": item.note || "",
+            });
+            const now = describe({
+              ...notification,
+              type: notification.transactionType,
+            });
             const detail = [
-              notification.category,
-              sourceText,
-              notification.note,
+              "Ngày giao dịch",
+              "Danh mục",
+              "Nguồn tiền",
+              "Chuyển từ",
+              "Chuyển đến",
+              "Ghi chú",
             ]
-              .filter(Boolean)
-              .map(escapeHtml)
-              .join(" · ");
+              .filter((key) => now[key])
+              .map((key) => `<div>${key}: ${escapeHtml(now[key])}</div>`)
+              .join("");
 
             const createdAt = notification.createdAt?.toDate?.();
             const timeText = createdAt
@@ -5472,27 +5673,20 @@
 
             const unreadClass = notification.read === true ? "" : " is-unread";
 
-            // Thông tin trước khi sửa
+            // Chỉ liệt kê những gì đã đổi: cũ → mới
             let previousInfo = "";
 
             if (eventType === "transaction_edited" && notification.previous) {
-              const previous = notification.previous;
+              const before = describe(notification.previous);
+              const changes = Object.keys({ ...before, ...now })
+                .filter((key) => (before[key] || "") !== (now[key] || ""))
+                .map(
+                  (key) =>
+                    `<div>${key}: ${escapeHtml(before[key] || "(trống)")} → <strong>${escapeHtml(now[key] || "(trống)")}</strong></div>`,
+                )
+                .join("");
 
-              const previousType =
-                previous.type === "transfer"
-                  ? "Chuyển tiền"
-                  : previous.type === "expense"
-                    ? "Chi"
-                    : "Thu";
-
-              const previousCategory = escapeHtml(
-                previous.category ||
-                  (previous.source ? getSourceLabel(previous.source) : ""),
-              );
-
-              const previousAmount = formatMoney(Number(previous.amount || 0));
-
-              previousInfo = `<div class="noti-previous">Trước khi sửa: ${[previousType, previousCategory, previousAmount].filter(Boolean).join(" · ")}</div>`;
+              previousInfo = `<div class="noti-previous">${changes ? "Đã đổi (cũ → mới):" + changes : "Các thông tin chính không đổi."}</div>`;
             }
 
             return `
@@ -5512,6 +5706,48 @@
       `;
           })
           .join("");
+      }
+
+      function renderRoomNotification(notification) {
+        const isRoom = notification.type === "room_deleted";
+        const unread = notification.read !== true;
+        const time =
+          notification.createdAt?.toDate?.().toLocaleString("vi-VN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            day: "2-digit",
+            month: "2-digit",
+          }) || "";
+        const months = (notification.months || [])
+          .map((month) => month.split("-").reverse().join("/"))
+          .join(", ");
+        const what = isRoom
+          ? "phòng"
+          : `${notification.count > 1 ? notification.count + " " : ""}hóa đơn phòng`;
+        const lines = [
+          `Phòng: ${notification.roomName || "—"}`,
+          months && `Tháng: ${months}`,
+          !isRoom && `Đã thu: ${formatMoney(notification.paidAmount)}`,
+          "Khôi phục trong Thùng rác tiền phòng",
+        ]
+          .filter(Boolean)
+          .map((line) => `<div>${escapeHtml(line)}</div>`)
+          .join("");
+
+        return `
+        <div class="noti-item${unread ? " is-unread" : ""}" data-noti-id="${notification.id}"${unread ? ' role="button" tabindex="0"' : ""}>
+          <div class="noti-icon">🗑️</div>
+          <div class="noti-body">
+            <div class="noti-title"><strong>${escapeHtml(notification.accountName || "Tài khoản")}</strong> đã xóa ${what}</div>
+            <div class="noti-detail">${lines}</div>
+            <div class="noti-time">${time}</div>
+          </div>
+          <div class="noti-side">
+            <div class="noti-amount">${isRoom ? "" : formatMoney(notification.amount)}</div>
+            <button class="noti-delete" type="button" onclick="deleteAdminNotification('${notification.id}')" title="Xóa thông báo">🗑️</button>
+          </div>
+        </div>
+      `;
       }
 
       window.deleteAdminNotification = async function (id) {
@@ -5699,6 +5935,8 @@
                   "transaction_added",
                   "transaction_edited",
                   "transaction_deleted",
+                  "bill_deleted",
+                  "room_deleted",
                 ].includes(item.type),
               )
               .sort((a, b) => {
@@ -6711,6 +6949,13 @@
           return;
         }
 
+        const sourceLabel = (item) =>
+          item.type === "transfer"
+            ? getSourceLabel(item.fromSource, item.fromBankId) +
+              " → " +
+              getSourceLabel(item.toSource, item.toBankId)
+            : getSourceLabel(item.source, item.bankId);
+
         try {
           await addDoc(collection(db, "notifications"), {
             type: eventType,
@@ -6726,6 +6971,7 @@
 
             category: transaction.category || "",
             source: transaction.source || "",
+            sourceLabel: sourceLabel(transaction),
             note: transaction.note || "",
             date: transaction.date || "",
 
@@ -6736,6 +6982,7 @@
                   amount: Number(previousTransaction.amount || 0),
                   category: previousTransaction.category || "",
                   source: previousTransaction.source || "",
+                  sourceLabel: sourceLabel(previousTransaction),
                   note: previousTransaction.note || "",
                   date: previousTransaction.date || "",
                 }
@@ -7226,7 +7473,7 @@
           batch.set(doc(db, "accounts", currentAccountId, "trash", id), {
             data: snapshot.data(),
             deletedAt: serverTimestamp(),
-            deletedByName: currentAccountName,
+            deletedByName: actorName(),
           });
           batch.delete(liveRef);
           await batch.commit();
@@ -8350,7 +8597,7 @@
             message:
               `Phòng: ${room.name}\n\n` +
               `Số hóa đơn sẽ bị xóa: ${roomBills.length}\n\n` +
-              "Toàn bộ lịch sử hóa đơn của riêng phòng này sẽ bị xóa vĩnh viễn.\n\n" +
+              "Toàn bộ lịch sử hóa đơn của riêng phòng này sẽ vào thùng rác, Admin có thể khôi phục.\n\n" +
               "Các phòng khác và hóa đơn của chúng không bị ảnh hưởng. " +
               "Thông tin phòng hiện tại vẫn được giữ lại.\n\n" +
               "Bạn có chắc chắn muốn tiếp tục không?",
@@ -8400,7 +8647,11 @@
 
             const chunk = latestRoomBills.slice(i, i + chunkSize);
 
-            await Promise.all(chunk.map((item) => deleteDoc(item.ref)));
+            await moveRoomDocsToTrash(
+              accountId,
+              "roomBill",
+              chunk.map((item) => ({ id: item.id, data: item.data() })),
+            );
           }
 
           if (editingBillWillBeDeleted) {
@@ -8473,7 +8724,7 @@
             title: "Xóa phòng?",
             message:
               `Bạn có chắc chắn muốn xóa phòng "${room.name}" không?\n\n` +
-              "Thông tin phòng sẽ bị xóa vĩnh viễn và không thể khôi phục.",
+              "Phòng sẽ vào thùng rác, Admin có thể khôi phục.",
             type: "danger",
             confirm: true,
             confirmText: "Xóa phòng",
@@ -8510,7 +8761,12 @@
             return;
           }
 
-          await deleteDoc(roomRef);
+          const roomSnapshot = await getDoc(roomRef);
+          if (roomSnapshot.exists()) {
+            await moveRoomDocsToTrash(accountId, "room", [
+              { id, data: roomSnapshot.data() },
+            ]);
+          }
 
           if (editingRoomRentRoomId === id) {
             resetRoomRentRoomForm();
@@ -10202,20 +10458,27 @@
 
         if (!bill) return;
 
+        const accountId = currentAccountId;
+
         const confirmed = await window.showAppDialog({
           title: "Xóa hóa đơn?",
           message:
             `Bạn có chắc muốn xóa hóa đơn ${bill.roomName} - ${bill.month}?\n\n` +
-            "Thao tác này không thể hoàn tác.",
+            "Hóa đơn sẽ vào thùng rác, Admin có thể khôi phục.",
           type: "danger",
           confirm: true,
           confirmText: "Xóa hóa đơn",
         });
 
-        if (!confirmed) return;
+        if (!confirmed || currentAccountId !== accountId || !isAppUnlocked) return;
 
         try {
-          await deleteDoc(getRoomRentBillRef(id));
+          const snapshot = await getDoc(getRoomRentBillRef(id));
+          if (snapshot.exists()) {
+            await moveRoomDocsToTrash(accountId, "roomBill", [
+              { id, data: snapshot.data() },
+            ]);
+          }
 
           if (editingRoomRentBillId === id) {
             editingRoomRentBillId = null;

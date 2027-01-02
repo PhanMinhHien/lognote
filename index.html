@@ -11,13 +11,13 @@
     </script>
     <title>Sổ thu chi cá nhân</title>
     <meta name="theme-color" content="#0a131b" />
-    <link rel="manifest" href="manifest.webmanifest?v=02012027-14" />
-    <link rel="apple-touch-icon" href="icon-180.png?v=02012027-14" />
-    <link rel="icon" type="image/png" href="icon-192.png?v=02012027-14" />
+    <link rel="manifest" href="manifest.webmanifest?v=02012027-17" />
+    <link rel="apple-touch-icon" href="icon-180.png?v=02012027-17" />
+    <link rel="icon" type="image/png" href="icon-192.png?v=02012027-17" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Sổ thu chi" />
-    <meta name="app-version" content="02012027-14" />
+    <meta name="app-version" content="02012027-17" />
     <script>
       // Có bản mới trên server thì tự tải lại, người dùng không cần xoá cache.
       (async () => {
@@ -33,7 +33,7 @@
         } catch {}
       })();
     </script>
-    <link rel="stylesheet" href="style.css?v=02012027-14" />
+    <link rel="stylesheet" href="style.css?v=02012027-17" />
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -1357,7 +1357,7 @@
               <details class="admin-section" data-feature="trash">
                 <summary>🗂️ Giao dịch của người dùng</summary>
                 <div class="settings-description">
-                  Giao dịch bị xóa sẽ nằm trong Thùng rác cho đến khi Admin xóa
+                  Giao dịch, phòng và hóa đơn bị xóa sẽ nằm trong Thùng rác cho đến khi Admin xóa
                   vĩnh viễn.
                 </div>
 
@@ -1374,7 +1374,8 @@
                     ><select id="trashView" onchange="reloadTrashTool()">
                       <option value="live">Giao dịch thu chi</option>
                       <option value="rooms">Tiền phòng</option>
-                      <option value="trash">Thùng rác</option>
+                      <option value="trash">Thùng rác giao dịch</option>
+                      <option value="roomTrash">Thùng rác tiền phòng</option>
                     </select>
                   </div>
                   <div class="field room-filter"><label for="roomFrom">Từ tháng</label><select id="roomFrom" onchange="filterTrashTool()"></select></div>
@@ -2282,6 +2283,6 @@
         </div>
       </div>
     </div>
-    <script type="module" src="app.js?v=02012027-14"></script>
+    <script type="module" src="app.js?v=02012027-17"></script>
   </body>
 </html>
