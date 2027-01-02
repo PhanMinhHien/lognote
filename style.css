@@ -4770,3 +4770,50 @@
 .recurring-form [hidden] {
   display: none !important;
 }
+
+/* Cập nhật ứng dụng */
+.update-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 16px 18px;
+}
+.update-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.update-info small {
+  color: var(--muted);
+}
+.nav-btn.has-update,
+#updateButton.has-update {
+  position: relative;
+}
+.ios-tabs button.has-update {
+  position: relative;
+}
+.nav-btn.has-update::after,
+.ios-tabs button.has-update::after,
+#updateButton.has-update::after {
+  content: "1";
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+#updateButton.has-update::after {
+  top: -6px;
+  right: -4px;
+}

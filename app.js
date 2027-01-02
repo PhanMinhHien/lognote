@@ -11468,7 +11468,9 @@
         const day = Number(today.slice(8));
         return recurringItems.filter(
           (item) =>
-            item.doneMonth !== month && Math.min(item.day, lastDay) <= day,
+            item.doneMonth !== month &&
+            (!item.startMonth || item.startMonth <= month) &&
+            Math.min(item.day, lastDay) <= day,
         );
       }
 
@@ -11525,11 +11527,21 @@
           .map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
           .join("");
         fillSourceSelect("recurringSource", item?.source || "cash");
+
+        // Lịch chọn ngày: khoản đang sửa hiện đúng ngày của nó, khoản mới là hôm nay
+        let date = getToday();
+        if (item) {
+          const month = item.startMonth || date.slice(0, 7);
+          const [year, number] = month.split("-").map(Number);
+          const day = Math.min(item.day, new Date(year, number, 0).getDate());
+          date = month + "-" + String(day).padStart(2, "0");
+        }
+        form.elements.date.value = date;
+        form.elements.date.dataset.initial = date;
         if (item) {
           form.elements.name.value = item.name;
           form.elements.type.value = item.type;
-          form.elements.amount.value = item.amount;
-          form.elements.day.value = item.day;
+          form.elements.amount.value = formatMoneyInput(item.amount);
           if (item.category) form.elements.category.value = item.category;
         }
         form.querySelector("[type=submit]").textContent = item
@@ -11549,7 +11561,14 @@
         if (!recurringReady() || recurringBusy) return;
         const name = form.elements.name.value.trim();
         const amount = parseMoneyInput(form.elements.amount.value.trim());
-        const day = Number(form.elements.day.value);
+        const dateInput = form.elements.date;
+        const previous = recurringItems.find((item) => item.id === recurringEditingId);
+        // Không đổi ngày thì giữ nguyên (ví dụ ngày 31 không bị thành 28 ở tháng 2)
+        const keepDate = previous && dateInput.value === dateInput.dataset.initial;
+        const day = keepDate ? previous.day : Number(dateInput.value.slice(8));
+        const startMonth = keepDate
+          ? previous.startMonth || ""
+          : dateInput.value.slice(0, 7);
         const type = form.elements.type.value;
 
         if (
@@ -11562,7 +11581,7 @@
         ) {
           await window.showAppDialog({
             title: "Chưa đủ thông tin",
-            message: "Vui lòng nhập tên, số tiền lớn hơn 0 và ngày từ 1 đến 31.",
+            message: "Vui lòng nhập tên, số tiền lớn hơn 0 và chọn ngày.",
             type: "warning",
           });
           return;
@@ -11575,6 +11594,7 @@
           type,
           amount,
           day,
+          startMonth,
           category: type === "expense" ? form.elements.category.value : "",
           source: form.elements.source.value,
         };
@@ -11728,6 +11748,11 @@
       });
       recurringForm.addEventListener("keydown", (event) => {
         if (event.key === "Enter") event.stopPropagation();
+      });
+      // Tự chấm hàng nghìn khi gõ: 1.000.000
+      recurringForm.elements.amount.addEventListener("input", (event) => {
+        const digits = event.target.value.replace(/\D/g, "");
+        event.target.value = digits ? Number(digits).toLocaleString("vi-VN") : "";
       });
       recurringForm.elements.type.addEventListener("change", toggleRecurringCategory);
       recurringForm
@@ -12175,3 +12200,84 @@
     }
   };
 });
+
+;
+// ===== KIỂM TRA BẢN CẬP NHẬT =====
+(() => {
+  const current = document.querySelector('meta[name="app-version"]').content;
+  const button = document.getElementById("updateButton");
+  const status = document.getElementById("updateStatus");
+  let latest = null;
+  let checkedAt = 0;
+  let busy = false;
+
+  document.getElementById("updateVersion").textContent = "Đang dùng: " + current;
+
+  // Trả về phiên bản trên server, null nếu không kiểm tra được
+  const readLatest = async () => {
+    try {
+      const response = await fetch(location.href, { cache: "no-store" });
+      if (!response.ok) return null;
+      return (await response.text()).match(/name="app-version" content="([^"]+)"/)?.[1] || null;
+    } catch {
+      return null;
+    }
+  };
+
+  const show = () => {
+    const available = Boolean(latest) && latest !== current;
+    document
+      .querySelectorAll('.nav-btn[data-page="settings"], .ios-tabs [data-tab="settings"], #updateButton')
+      .forEach((element) => element.classList.toggle("has-update", available));
+    status.textContent = available ? "Có bản mới: " + latest : "Phiên bản ứng dụng";
+  };
+
+  const check = async () => {
+    checkedAt = Date.now();
+    const found = await readLatest();
+    if (found) {
+      latest = found;
+      show();
+    }
+    return found;
+  };
+
+  // Tự kiểm tra khi quay lại app (tối đa 5 phút một lần) và mỗi 30 phút khi đang mở
+  const autoCheck = () => {
+    if (document.visibilityState === "visible" && Date.now() - checkedAt > 5 * 60 * 1000) {
+      void check();
+    }
+  };
+  document.addEventListener("visibilitychange", autoCheck);
+  setInterval(autoCheck, 30 * 60 * 1000);
+  void check();
+
+  button.addEventListener("click", async () => {
+    if (busy) return;
+    busy = true;
+    button.disabled = true;
+    try {
+      const found = await check();
+      if (!found) {
+        await window.showAppDialog({ title: "Không kiểm tra được", message: "Vui lòng kiểm tra mạng rồi thử lại.", type: "warning" });
+      } else if (found === current) {
+        await window.showAppDialog({ title: "Đã là bản mới nhất", message: "Phiên bản " + current, type: "success" });
+      } else if (
+        await window.showAppDialog({
+          title: "Có bản cập nhật",
+          message: "Cập nhật lên phiên bản " + found + "? Ứng dụng sẽ tải lại.",
+          type: "warning",
+          confirm: true,
+          confirmText: "Cập nhật",
+          cancelText: "Để sau",
+        })
+      ) {
+        await fetch(location.href, { cache: "reload" }).catch(() => {});
+        location.reload();
+      }
+    } finally {
+      busy = false;
+      button.disabled = false;
+    }
+  });
+})();
