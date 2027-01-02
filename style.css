@@ -3722,7 +3722,7 @@
         box-shadow: var(--shadow-pop);
       }
       .sidebar .account-menu {
-        bottom: 218px;
+        bottom: 238px;
       }
 
       /* Con số thẳng cột, dễ so sánh */
@@ -4803,6 +4803,13 @@
 }
 .recurring-form [hidden] {
   display: none !important;
+}
+
+.app-version-label {
+  margin-top: 6px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
 }
 
 /* Cập nhật ứng dụng */

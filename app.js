@@ -608,7 +608,6 @@
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
 
-
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -12224,6 +12223,7 @@
   let busy = false;
 
   document.getElementById("updateVersion").textContent = "Đang dùng: " + current;
+  document.getElementById("appVersionLabel").textContent = "Phiên bản " + current;
 
   // Trả về phiên bản trên server, null nếu không kiểm tra được
   const readLatest = async () => {
