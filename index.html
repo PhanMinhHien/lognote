@@ -11,13 +11,13 @@
     </script>
     <title>Sổ thu chi cá nhân</title>
     <meta name="theme-color" content="#0a131b" />
-    <link rel="manifest" href="manifest.webmanifest?v=02012027-4" />
-    <link rel="apple-touch-icon" href="icon-180.png?v=02012027-4" />
-    <link rel="icon" type="image/png" href="icon-192.png?v=02012027-4" />
+    <link rel="manifest" href="manifest.webmanifest?v=02012027-7" />
+    <link rel="apple-touch-icon" href="icon-180.png?v=02012027-7" />
+    <link rel="icon" type="image/png" href="icon-192.png?v=02012027-7" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Sổ thu chi" />
-    <meta name="app-version" content="02012027-4" />
+    <meta name="app-version" content="02012027-7" />
     <script>
       // Có bản mới trên server thì tự tải lại, người dùng không cần xoá cache.
       (async () => {
@@ -33,7 +33,7 @@
         } catch {}
       })();
     </script>
-    <link rel="stylesheet" href="style.css?v=02012027-4" />
+    <link rel="stylesheet" href="style.css?v=02012027-7" />
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -1198,33 +1198,16 @@
             </div>
           </div>
 
-          <div class="card update-card">
+          <div class="card update-card" hidden>
             <div class="update-info">
               <strong id="updateStatus">Phiên bản ứng dụng</strong>
               <small id="updateVersion"></small>
             </div>
-            <button id="updateButton" class="secondary-btn" type="button">🔄 Kiểm tra cập nhật</button>
+            <button id="updateButton" class="secondary-btn" type="button">🔄 Cập nhật ngay</button>
           </div>
 
           <div class="settings-grid">
             <!-- KHOẢN LẶP HẰNG THÁNG -->
-            <div class="card settings-card" style="grid-column: 1 / -1">
-              <div class="panel-title">🔁 Khoản lặp hằng tháng</div>
-              <div class="settings-description">
-                Đến ngày, app nhắc ở Tổng quan để bạn bấm Thêm. App không tự ghi giao dịch.
-              </div>
-              <div id="recurringList"></div>
-              <form id="recurringForm" class="recurring-form" novalidate>
-                <div class="field"><label for="recurringName">Tên khoản</label><input id="recurringName" name="name" type="text" maxlength="60" placeholder="Ví dụ: Tiền mạng" /></div>
-                <div class="field"><label for="recurringType">Loại</label><select id="recurringType" name="type"><option value="expense">Chi</option><option value="income">Thu</option></select></div>
-                <div class="field"><label for="recurringAmount">Số tiền</label><input id="recurringAmount" name="amount" type="text" inputmode="numeric" /></div>
-                <div class="field" data-recurring-category><label for="recurringCategory">Danh mục</label><select id="recurringCategory" name="category"></select></div>
-                <div class="field"><label for="recurringSource">Nguồn tiền</label><select id="recurringSource" name="source"></select></div>
-                <div class="field"><label for="recurringDate">Ngày bắt đầu (lặp lại hằng tháng)</label><input id="recurringDate" name="date" type="date" /></div>
-                <button type="submit" class="primary-btn">＋ Thêm khoản lặp</button>
-                <button type="button" class="secondary-btn" data-recurring-cancel hidden>Hủy sửa</button>
-              </form>
-            </div>
 
             <!-- ADMIN: ACCOUNT MANAGEMENT -->
             <div
@@ -1583,6 +1566,23 @@
               <button class="secondary-btn" onclick="lockApp(true)">
                 🔒 Khóa ngay
               </button>
+            </details>
+            <details class="card settings-card settings-fold">
+              <summary class="fold-title">🔁 Khoản lặp hằng tháng</summary>
+              <div class="settings-description">
+                Đến ngày, app nhắc ở Tổng quan để bạn bấm Thêm. App không tự ghi giao dịch.
+              </div>
+              <div id="recurringList"></div>
+              <form id="recurringForm" class="recurring-form" novalidate>
+                <div class="field"><label for="recurringName">Tên khoản</label><input id="recurringName" name="name" type="text" maxlength="60" placeholder="Ví dụ: Tiền mạng" /></div>
+                <div class="field"><label for="recurringType">Loại</label><select id="recurringType" name="type"><option value="expense">Chi</option><option value="income">Thu</option></select></div>
+                <div class="field"><label for="recurringAmount">Số tiền</label><input id="recurringAmount" name="amount" type="text" inputmode="numeric" /></div>
+                <div class="field" data-recurring-category><label for="recurringCategory">Danh mục</label><select id="recurringCategory" name="category"></select></div>
+                <div class="field"><label for="recurringSource">Nguồn tiền</label><select id="recurringSource" name="source"></select></div>
+                <div class="field"><label for="recurringDate">Ngày bắt đầu (lặp lại hằng tháng)</label><input id="recurringDate" name="date" type="date" /></div>
+                <button type="submit" class="primary-btn">＋ Thêm khoản lặp</button>
+                <button type="button" class="secondary-btn" data-recurring-cancel hidden>Hủy sửa</button>
+              </form>
             </details>
             <details class="card settings-card settings-fold">
               <summary class="fold-title">🏦 Ngân hàng của tôi</summary>
@@ -2295,6 +2295,6 @@
         </div>
       </div>
     </div>
-    <script type="module" src="app.js?v=02012027-4"></script>
+    <script type="module" src="app.js?v=02012027-7"></script>
   </body>
 </html>

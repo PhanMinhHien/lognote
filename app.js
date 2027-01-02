@@ -607,7 +607,7 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
-      
+     
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -931,6 +931,7 @@
       }
 
       function refreshBankUI() {
+        fillRecurringSelects();
         fillSourceSelect("filterSource", undefined, true);
         [
           "transactionSource",
@@ -1235,6 +1236,7 @@
           }
 
           accountCategories = normalized;
+          fillRecurringSelects();
 
           return accountCategories;
         } catch (error) {
@@ -1354,6 +1356,7 @@
       }
 
       function renderCategorySettings() {
+        fillRecurringSelects();
         const list = document.getElementById("categorySettingsList");
 
         const message = document.getElementById("categorySettingsMessage");
@@ -11515,18 +11518,26 @@
           : "";
       }
 
+      // Danh mục và ngân hàng có thể tải xong sau form, nên cần đổ lại danh sách
+      function fillRecurringSelects(category, source) {
+        const form = document.getElementById("recurringForm");
+        if (!form) return;
+        const select = form.elements.category;
+        const selected = category ?? select.value;
+        const names = accountCategories.map((entry) => entry.name);
+        if (category && !names.includes(category)) names.push(category);
+        select.innerHTML = names
+          .map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
+          .join("");
+        if (names.includes(selected)) select.value = selected;
+        fillSourceSelect("recurringSource", source);
+      }
+
       function resetRecurringForm(item) {
         const form = document.getElementById("recurringForm");
         recurringEditingId = item?.id || null;
         form.reset();
-        const categories = accountCategories.map((entry) => entry.name);
-        if (item?.category && !categories.includes(item.category)) {
-          categories.push(item.category);
-        }
-        form.elements.category.innerHTML = categories
-          .map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
-          .join("");
-        fillSourceSelect("recurringSource", item?.source || "cash");
+        fillRecurringSelects(item?.category || "", item?.source || "cash");
 
         // Lịch chọn ngày: khoản đang sửa hiện đúng ngày của nó, khoản mới là hôm nay
         let date = getToday();
@@ -12229,7 +12240,8 @@
     document
       .querySelectorAll('.nav-btn[data-page="settings"], .ios-tabs [data-tab="settings"], #updateButton')
       .forEach((element) => element.classList.toggle("has-update", available));
-    status.textContent = available ? "Có bản mới: " + latest : "Phiên bản ứng dụng";
+    button.closest(".update-card").hidden = !available;
+      status.textContent = available ? "Có bản mới: " + latest : "Phiên bản ứng dụng";
   };
 
   const check = async () => {
