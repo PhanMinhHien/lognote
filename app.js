@@ -599,7 +599,14 @@
         deleteField,
       } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
-    
+    const firebaseConfig = {
+        apiKey: "AIzaSyB-0fPuTelYXlHLIpjQ7E_Nj9cTAYbrEU",
+        authDomain: "lognote-6f697.firebaseapp.com",
+        projectId: "lognote-6f697",
+        storageBucket: "lognote-6f697.firebasestorage.app",
+        messagingSenderId: "919811506375",
+        appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
+      };
 
       let db = null;
       let transactions = [];
