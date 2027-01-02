@@ -4833,3 +4833,15 @@
 .update-card[hidden] {
   display: none;
 }
+
+/* Nút và các ô của khoản lặp thẳng hàng */
+.recurring-form > * {
+  margin: 0 !important;
+}
+.recurring-form input,
+.recurring-form select,
+.recurring-form > button {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+}

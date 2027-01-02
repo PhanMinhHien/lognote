@@ -607,7 +607,7 @@
         messagingSenderId: "919811506375",
         appId: "1:919811506375:web:e3cef6f5f77b1707f07ee2",
       };
-     
+      
       let db = null;
       let transactions = [];
       let editingId = null;
@@ -6579,28 +6579,6 @@
         });
 
       /* =====================================
-   FIREBASE INITIALIZATION
-===================================== */
-
-      try {
-        const app = initializeApp(firebaseConfig);
-
-        db = getFirestore(app);
-
-        setFirebaseStatus("● Đang kiểm tra tài khoản...", "");
-
-        await initializeAccounts();
-      } catch (error) {
-        console.error("Firebase initialization error:", error);
-
-        setFirebaseStatus("Lỗi kết nối Firebase", "error");
-
-        showLockScreen(
-          "Không thể khởi tạo Firebase.\n" +
-            "Vui lòng kiểm tra cấu hình và tải lại trang.",
-        );
-      }
-      /* =====================================
    MONEY INPUT HELPERS
 ===================================== */
 
@@ -12189,6 +12167,30 @@
     }, 300);
   });
 })();
+
+      // Đặt cuối cùng: mọi biến và hàm ở trên phải sẵn sàng trước khi khôi phục phiên
+      /* =====================================
+   FIREBASE INITIALIZATION
+===================================== */
+
+      try {
+        const app = initializeApp(firebaseConfig);
+
+        db = getFirestore(app);
+
+        setFirebaseStatus("● Đang kiểm tra tài khoản...", "");
+
+        await initializeAccounts();
+      } catch (error) {
+        console.error("Firebase initialization error:", error);
+
+        setFirebaseStatus("Lỗi kết nối Firebase", "error");
+
+        showLockScreen(
+          "Không thể khởi tạo Firebase.\n" +
+            "Vui lòng kiểm tra cấu hình và tải lại trang.",
+        );
+      }
 
 ;
 // ===== CHỐNG BẤM TRÙNG khi mạng chậm =====
