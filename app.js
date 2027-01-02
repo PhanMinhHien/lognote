@@ -251,6 +251,7 @@
           pause: '<path d="M8 5v14M16 5v14"/>',
           tag: '<path d="M3 12V3h9l9 9-9 9zM7.5 7.5h.01"/>',
           hide: '<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 22 12a18 18 0 0 1-3 3.6M6.6 7.6A17 17 0 0 0 2 12s3.5 6 10 6a10 10 0 0 0 4-.8M10 10a3 3 0 0 0 4 4"/>',
+          repeat: '<path d="M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/>',
           broom: '<path d="m14 10 7-7M8 9l7 7-3 5c-4 0-8-3-9-8z"/>',
         };
         const E = {
@@ -303,6 +304,7 @@
           "⏸": "pause",
           "🧹": "broom",
           "🙈": "hide",
+          "🔁": "repeat",
           "👋": "",
         };
         const find = new RegExp(
@@ -1975,6 +1977,7 @@
         "banks",
         "preferences",
         "roomRentConfig",
+        "recurring",
       ];
       let backupBusy = false;
 
@@ -2117,6 +2120,13 @@
           setTimeout(() => URL.revokeObjectURL(url), 1000);
 
           setBackupMessage("Đã tạo file sao lưu: " + describeBackup(backup));
+
+          // Ghi lại ngày sao lưu để nhắc lần sau
+          account.lastBackupAt = { toMillis: () => Date.now() };
+          renderBackupReminder();
+          void updateDoc(doc(db, "accounts", account.id), {
+            lastBackupAt: serverTimestamp(),
+          }).catch((error) => console.error("Last backup error:", error));
         } catch (error) {
           console.error("Backup error:", error);
           setBackupMessage("Không thể sao lưu. " + (error.message || ""));
@@ -5711,6 +5721,7 @@
 ===================================== */
 
       async function startRealtimeListener() {
+        void refreshReminders();
         if (
           !db ||
           !isAppUnlocked ||
@@ -7133,6 +7144,7 @@
               ...data,
               createdAt: serverTimestamp(),
             });
+            completeRecurringPending();
 
             await createAdminTransactionNotification(
               "transaction_added",
@@ -7358,6 +7370,7 @@
       ===================================== */
 
       window.openAddModal = function () {
+        recurringPending = null;
         editingId = null;
         editingTransferId = null;
 
@@ -7392,6 +7405,7 @@
       ===================================== */
 
       window.closeModal = function () {
+        recurringPending = null;
         document.getElementById("transactionModal").classList.remove("show");
         editingId = null;
       };
@@ -11391,6 +11405,334 @@
          HELPERS
       ===================================== */
       window.addCategory = addCategory;
+
+      /* =====================================
+         KHOẢN LẶP HẰNG THÁNG + NHẮC SAO LƯU
+      ===================================== */
+      const BACKUP_REMIND_DAYS = 7;
+      let recurringItems = [];
+      let recurringEditingId = null;
+      let recurringPending = null;
+      let recurringBusy = false;
+
+      const recurringRef = (accountId) =>
+        doc(db, "accounts", accountId, "settings", "recurring");
+      const recurringReady = () =>
+        Boolean(db) && isAppUnlocked && Boolean(currentAccountId);
+      const currentFeatures = () =>
+        accounts.find((item) => item.id === currentAccountId)?.features || {};
+
+      async function fetchRecurring(accountId) {
+        const snapshot = await getDoc(recurringRef(accountId));
+        const items = snapshot.exists() ? snapshot.data().items : [];
+        return Array.isArray(items) ? items : [];
+      }
+
+      // Đọc bản mới nhất rồi mới sửa, tránh ghi đè thay đổi từ máy khác
+      async function changeRecurring(accountId, change) {
+        const items = change(await fetchRecurring(accountId));
+        await setDoc(
+          recurringRef(accountId),
+          { items, updatedAt: serverTimestamp() },
+          { merge: true },
+        );
+        if (accountId === currentAccountId) {
+          recurringItems = items;
+          renderRecurring();
+        }
+      }
+
+      async function refreshReminders() {
+        const accountId = currentAccountId;
+        recurringItems = [];
+        resetRecurringForm();
+        renderRecurring();
+        renderBackupReminder();
+        if (!recurringReady()) return;
+        try {
+          const items = await fetchRecurring(accountId);
+          if (accountId !== currentAccountId || !isAppUnlocked) return;
+          recurringItems = items;
+          renderRecurring();
+          resetRecurringForm();
+        } catch (error) {
+          console.error("Load recurring error:", error);
+        }
+      }
+
+      function recurringDueItems() {
+        const today = getToday();
+        const month = today.slice(0, 7);
+        const [year, number] = month.split("-").map(Number);
+        const lastDay = new Date(year, number, 0).getDate();
+        const day = Number(today.slice(8));
+        return recurringItems.filter(
+          (item) =>
+            item.doneMonth !== month && Math.min(item.day, lastDay) <= day,
+        );
+      }
+
+      function renderRecurring() {
+        const list = document.getElementById("recurringList");
+        const due = document.getElementById("recurringDue");
+        const label = (item) =>
+          `<strong>${escapeHtml(item.name)}</strong>
+           <span class="${item.type === "income" ? "income" : "expense"}">${item.type === "income" ? "+" : "−"}${formatMoney(item.amount)}</span>`;
+
+        list.innerHTML = recurringItems.length
+          ? recurringItems
+              .map(
+                (item) => `
+              <div class="recurring-row">
+                <div class="recurring-info">${label(item)}<small>Ngày ${Number(item.day)} hằng tháng</small></div>
+                <button type="button" class="secondary-btn" data-recurring="edit" data-id="${escapeHtml(item.id)}">✏️ Sửa</button>
+                <button type="button" class="secondary-btn" data-recurring="delete" data-id="${escapeHtml(item.id)}">🗑️ Xóa</button>
+              </div>`,
+              )
+              .join("")
+          : '<div class="empty-state">Chưa có khoản lặp nào.</div>';
+
+        const items =
+          recurringReady() && currentFeatures().addTransaction !== false
+            ? recurringDueItems()
+            : [];
+        due.innerHTML = items.length
+          ? `<div class="card reminder-card">
+              <div class="panel-title">🔁 Đến hạn tháng này (${items.length})</div>
+              ${items
+                .map(
+                  (item) => `
+                <div class="recurring-row">
+                  <div class="recurring-info">${label(item)}<small>Ngày ${Number(item.day)}</small></div>
+                  <button type="button" class="primary-btn" data-recurring="add" data-id="${escapeHtml(item.id)}">Thêm</button>
+                  <button type="button" class="secondary-btn" data-recurring="skip" data-id="${escapeHtml(item.id)}">Bỏ qua tháng này</button>
+                </div>`,
+                )
+                .join("")}
+            </div>`
+          : "";
+      }
+
+      function resetRecurringForm(item) {
+        const form = document.getElementById("recurringForm");
+        recurringEditingId = item?.id || null;
+        form.reset();
+        const categories = accountCategories.map((entry) => entry.name);
+        if (item?.category && !categories.includes(item.category)) {
+          categories.push(item.category);
+        }
+        form.elements.category.innerHTML = categories
+          .map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
+          .join("");
+        fillSourceSelect("recurringSource", item?.source || "cash");
+        if (item) {
+          form.elements.name.value = item.name;
+          form.elements.type.value = item.type;
+          form.elements.amount.value = item.amount;
+          form.elements.day.value = item.day;
+          if (item.category) form.elements.category.value = item.category;
+        }
+        form.querySelector("[type=submit]").textContent = item
+          ? "Lưu thay đổi"
+          : "＋ Thêm khoản lặp";
+        form.querySelector("[data-recurring-cancel]").hidden = !item;
+        toggleRecurringCategory();
+      }
+
+      function toggleRecurringCategory() {
+        const form = document.getElementById("recurringForm");
+        form.querySelector("[data-recurring-category]").hidden =
+          form.elements.type.value !== "expense";
+      }
+
+      async function submitRecurring(form) {
+        if (!recurringReady() || recurringBusy) return;
+        const name = form.elements.name.value.trim();
+        const amount = parseMoneyInput(form.elements.amount.value.trim());
+        const day = Number(form.elements.day.value);
+        const type = form.elements.type.value;
+
+        if (
+          !name ||
+          !Number.isSafeInteger(amount) ||
+          amount <= 0 ||
+          !Number.isInteger(day) ||
+          day < 1 ||
+          day > 31
+        ) {
+          await window.showAppDialog({
+            title: "Chưa đủ thông tin",
+            message: "Vui lòng nhập tên, số tiền lớn hơn 0 và ngày từ 1 đến 31.",
+            type: "warning",
+          });
+          return;
+        }
+
+        const id = recurringEditingId || Date.now().toString(36);
+        const values = {
+          id,
+          name,
+          type,
+          amount,
+          day,
+          category: type === "expense" ? form.elements.category.value : "",
+          source: form.elements.source.value,
+        };
+        recurringBusy = true;
+        try {
+          await changeRecurring(currentAccountId, (items) =>
+            items.some((item) => item.id === id)
+              ? items.map((item) => (item.id === id ? { ...item, ...values } : item))
+              : [...items, values],
+          );
+          resetRecurringForm();
+        } catch (error) {
+          console.error("Save recurring error:", error);
+          await window.showAppDialog({
+            title: "Không thể lưu",
+            message: error.message || "Lỗi không xác định.",
+            type: "error",
+          });
+        } finally {
+          recurringBusy = false;
+        }
+      }
+
+      async function handleRecurringAction(action, id) {
+        const item = recurringItems.find((entry) => entry.id === id);
+        if (!item || !recurringReady() || recurringBusy) return;
+        const month = getToday().slice(0, 7);
+
+        if (action === "edit") {
+          resetRecurringForm(item);
+          document.getElementById("recurringForm").scrollIntoView({ block: "center" });
+          return;
+        }
+
+        if (action === "add") {
+          window.openAddModal();
+          window.setTransactionType(item.type);
+          document.getElementById("transactionAmount").value = formatMoneyInput(item.amount);
+          document.getElementById("transactionNote").value = item.name;
+          fillSourceSelect("transactionSource", item.source);
+          if (item.type === "expense") {
+            renderCategoryOptions(item.category);
+            document.getElementById("transactionCategory").value = item.category;
+          }
+          recurringPending = { accountId: currentAccountId, id, month };
+          return;
+        }
+
+        const confirmed = await window.showAppDialog({
+          title: action === "delete" ? "Xóa khoản lặp?" : "Bỏ qua tháng này?",
+          message: item.name,
+          type: "warning",
+          confirm: true,
+          confirmText: action === "delete" ? "Xóa" : "Bỏ qua",
+          cancelText: "Hủy",
+        });
+        if (!confirmed || !recurringReady()) return;
+
+        try {
+          await changeRecurring(currentAccountId, (items) =>
+            action === "delete"
+              ? items.filter((entry) => entry.id !== id)
+              : items.map((entry) =>
+                  entry.id === id ? { ...entry, doneMonth: month } : entry,
+                ),
+          );
+        } catch (error) {
+          console.error("Update recurring error:", error);
+        }
+      }
+
+      // Gọi sau khi một giao dịch mới được lưu
+      function completeRecurringPending() {
+        const pending = recurringPending;
+        recurringPending = null;
+        if (!pending || pending.accountId !== currentAccountId) return;
+        void changeRecurring(pending.accountId, (items) =>
+          items.map((item) =>
+            item.id === pending.id ? { ...item, doneMonth: pending.month } : item,
+          ),
+        ).catch((error) => console.error("Finish recurring error:", error));
+      }
+
+      /* ---------- Nhắc sao lưu (chỉ Admin) ---------- */
+      function overdueBackups() {
+        const limit = Date.now() - BACKUP_REMIND_DAYS * 24 * 60 * 60 * 1000;
+        return accounts.filter(
+          (account) => (account.lastBackupAt?.toMillis?.() || 0) < limit,
+        );
+      }
+
+      function renderBackupReminder() {
+        const box = document.getElementById("backupReminder");
+        let snoozedUntil = 0;
+        try {
+          snoozedUntil = Number(localStorage.getItem("money_log_backup_snooze") || 0);
+        } catch {}
+        const overdue =
+          canUseBackup() &&
+          currentFeatures().backup !== false &&
+          Date.now() > snoozedUntil
+            ? overdueBackups()
+            : [];
+
+        box.innerHTML = overdue.length
+          ? `<div class="card reminder-card">
+              <div class="panel-title">💾 Đến lúc sao lưu</div>
+              <div class="settings-description">Hơn ${BACKUP_REMIND_DAYS} ngày chưa sao lưu. Bấm vào tên để sao lưu.</div>
+              <div class="reminder-actions">
+                ${overdue
+                  .map(
+                    (account) =>
+                      `<button type="button" class="primary-btn" data-backup-account="${escapeHtml(account.id)}">${escapeHtml(account.name || "Tài khoản")}</button>`,
+                  )
+                  .join("")}
+                <button type="button" class="secondary-btn" data-backup-later>Để sau 3 ngày</button>
+              </div>
+            </div>`
+          : "";
+      }
+
+      document.getElementById("dashReminders").addEventListener("click", async (event) => {
+        const button = event.target.closest("button");
+        if (!button) return;
+        if (button.dataset.recurring) {
+          await handleRecurringAction(button.dataset.recurring, button.dataset.id);
+        } else if (button.hasAttribute("data-backup-later")) {
+          try {
+            localStorage.setItem("money_log_backup_snooze", String(Date.now() + 3 * 24 * 60 * 60 * 1000));
+          } catch {}
+          renderBackupReminder();
+        } else if (button.dataset.backupAccount) {
+          window.switchPage("settings");
+          await renderAdminAccountSettings();
+          const section = document.querySelector('details[data-feature="backup"]');
+          section.open = true;
+          document.getElementById("backupAccountSelect").value = button.dataset.backupAccount;
+          section.scrollIntoView({ block: "start" });
+        }
+      });
+
+      document.getElementById("recurringList").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-recurring]");
+        if (button) void handleRecurringAction(button.dataset.recurring, button.dataset.id);
+      });
+
+      const recurringForm = document.getElementById("recurringForm");
+      recurringForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        void submitRecurring(recurringForm);
+      });
+      recurringForm.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") event.stopPropagation();
+      });
+      recurringForm.elements.type.addEventListener("change", toggleRecurringCategory);
+      recurringForm
+        .querySelector("[data-recurring-cancel]")
+        .addEventListener("click", () => resetRecurringForm());
 
       function getToday() {
         return toDateString(new Date());

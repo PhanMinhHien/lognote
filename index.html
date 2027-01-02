@@ -11,7 +11,13 @@
     </script>
     <title>Sổ thu chi cá nhân</title>
     <meta name="theme-color" content="#0a131b" />
-    <meta name="app-version" content="02012027-1" />
+    <link rel="manifest" href="manifest.webmanifest?v=02012027-2" />
+    <link rel="apple-touch-icon" href="icon-180.png?v=02012027-2" />
+    <link rel="icon" type="image/png" href="icon-192.png?v=02012027-2" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Sổ thu chi" />
+    <meta name="app-version" content="02012027-2" />
     <script>
       // Có bản mới trên server thì tự tải lại, người dùng không cần xoá cache.
       (async () => {
@@ -27,7 +33,7 @@
         } catch {}
       })();
     </script>
-    <link rel="stylesheet" href="style.css?v=02012027-1" />
+    <link rel="stylesheet" href="style.css?v=02012027-2" />
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -169,6 +175,11 @@
                 + Giao dịch
               </button>
             </div>
+          </div>
+
+          <div id="dashReminders">
+            <div id="backupReminder"></div>
+            <div id="recurringDue"></div>
           </div>
 
           <div class="kpi-grid">
@@ -1188,6 +1199,25 @@
           </div>
 
           <div class="settings-grid">
+            <!-- KHOẢN LẶP HẰNG THÁNG -->
+            <div class="card settings-card" style="grid-column: 1 / -1">
+              <div class="panel-title">🔁 Khoản lặp hằng tháng</div>
+              <div class="settings-description">
+                Đến ngày, app nhắc ở Tổng quan để bạn bấm Thêm. App không tự ghi giao dịch.
+              </div>
+              <div id="recurringList"></div>
+              <form id="recurringForm" class="recurring-form" novalidate>
+                <div class="field"><label for="recurringName">Tên khoản</label><input id="recurringName" name="name" type="text" maxlength="60" placeholder="Ví dụ: Tiền mạng" /></div>
+                <div class="field"><label for="recurringType">Loại</label><select id="recurringType" name="type"><option value="expense">Chi</option><option value="income">Thu</option></select></div>
+                <div class="field"><label for="recurringAmount">Số tiền</label><input id="recurringAmount" name="amount" type="text" inputmode="numeric" /></div>
+                <div class="field" data-recurring-category><label for="recurringCategory">Danh mục</label><select id="recurringCategory" name="category"></select></div>
+                <div class="field"><label for="recurringSource">Nguồn tiền</label><select id="recurringSource" name="source"></select></div>
+                <div class="field"><label for="recurringDay">Ngày trong tháng</label><input id="recurringDay" name="day" type="number" inputmode="numeric" min="1" max="31" /></div>
+                <button type="submit" class="primary-btn">＋ Thêm khoản lặp</button>
+                <button type="button" class="secondary-btn" data-recurring-cancel hidden>Hủy sửa</button>
+              </form>
+            </div>
+
             <!-- ADMIN: ACCOUNT MANAGEMENT -->
             <div
               id="adminAccountSettingsCard"
@@ -2257,6 +2287,6 @@
         </div>
       </div>
     </div>
-    <script type="module" src="app.js?v=02012027-1"></script>
+    <script type="module" src="app.js?v=02012027-2"></script>
   </body>
 </html>
